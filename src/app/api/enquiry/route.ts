@@ -10,6 +10,7 @@ import { allow } from "@/server/services/ratelimit";
 import { errorDetail } from "@/lib/error-detail";
 import { checkLead, leadCheckLine } from "@/lib/lead-quality";
 import { quickToEnquiry, sanitizeQuick, validateQuick } from "@/lib/quick-quote";
+import { validateIntent, type IntentErrors } from "@/lib/quote-intents";
 
 export const runtime = "nodejs";
 
@@ -37,11 +38,13 @@ export async function POST(request: Request) {
 
   let data;
   let quick = false;
+  let intentErrors: IntentErrors | null = null;
   try {
     const json: unknown = JSON.parse(text);
     // Three-field quick quote (route, date, WhatsApp): validated on its own fields, then stored as a normal enquiry.
     const q = sanitizeQuick(json);
     quick = q !== null;
+    if (q?.intent && q.fields) intentErrors = validateIntent(q.intent, q.fields);
     data = q ? quickToEnquiry(q) : sanitizeEnquiry(json);
   } catch {
     data = null;
@@ -53,7 +56,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
 
-  const errors = quick ? validateQuick({ route: data.pickup, date: data.date, phone: data.phone }) : validateEnquiry(data);
+  const errors = intentErrors ?? (quick ? validateQuick({ route: data.pickup, date: data.date, phone: data.phone }) : validateEnquiry(data));
   if (Object.keys(errors).length) return NextResponse.json({ error: "validation", fields: errors }, { status: 422 });
 
   const { website: _h, startedAt: _s, ...payload } = data;

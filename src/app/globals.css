@@ -637,3 +637,43 @@ ul.social { display: flex; flex-wrap: wrap; gap: .6rem; list-style: none; margin
 .partner-cta { margin-top: 0; padding-block: 1.5rem; background: #f5f9fd; border-top: 1px solid var(--line); }
 .partner-cta p { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .98rem; color: var(--muted); }
 .partner-cta a { font-weight: 700; color: var(--palm); }
+
+/* Intent quote forms (airport, city-to-city, chauffeur, corporate, event, Hajj and Umrah): one design system */
+.qf { background: #fff; color: var(--ink); border-radius: 20px; padding: clamp(1.25rem, 3vw, 1.9rem); display: grid; gap: 1rem; box-shadow: 0 30px 60px -24px rgba(5, 15, 35, .55), 0 0 0 1px rgba(11, 31, 58, .06); border-top: 3px solid var(--dune); min-width: 0; }
+.qf__title { font-size: 1.35rem; line-height: 1.25; margin: 0; }
+.qf__lead { font-size: .9rem; color: var(--muted); margin: -.45rem 0 0; }
+.qf__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; padding: .25rem; background: #eef3f9; border-radius: 14px; }
+.qf__tab { min-height: 44px; padding: 0 .5rem; border: 0; border-radius: 11px; background: transparent; font: inherit; font-weight: 600; font-size: .9rem; color: var(--muted); cursor: pointer; }
+.qf__tab[aria-selected="true"] { background: #fff; color: var(--night); box-shadow: 0 1px 4px rgba(11, 31, 58, .2); }
+.qf__tab:focus-visible, .qf__chip:focus-visible, .qf__stepper button:focus-visible { outline: 3px solid var(--palm); outline-offset: 2px; }
+.qf__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem .75rem; }
+.qf__field { display: grid; gap: .35rem; align-content: start; min-width: 0; grid-column: span 1; }
+.qf__field--wide { grid-column: 1 / -1; }
+.qf__field--count { grid-column: 1 / -1; }
+@media (min-width: 560px) { .qf__field--count { grid-column: span 1; } }
+.qf__field label { font-size: .8rem; font-weight: 700; letter-spacing: .02em; color: var(--night); }
+.qf input { min-height: 54px; font-size: 16px; border: 1.5px solid #c3cfdf; border-radius: 12px; background: #fff; }
+.qf input:hover { border-color: var(--night); }
+.qf input:focus-visible { outline: 3px solid rgba(56, 189, 248, .45); outline-offset: 0; border-color: var(--palm); }
+.qf input[aria-invalid="true"] { border-color: #b3261e; border-width: 2px; }
+.qf__stepper { display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; gap: .4rem; }
+.qf__stepper input { text-align: center; font-weight: 700; }
+.qf__stepper button { min-height: 54px; border: 1.5px solid #c3cfdf; border-radius: 12px; background: #f5f9fd; font: 700 1.4rem/1 var(--font-body); color: var(--night); cursor: pointer; }
+.qf__stepper button:hover:not(:disabled) { border-color: var(--night); background: #eaf3fb; }
+.qf__stepper button:disabled { opacity: .4; cursor: default; }
+.qf__chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.qf__chip { min-height: 48px; padding: 0 1.1rem; border: 1.5px solid #c3cfdf; border-radius: 999px; background: #fff; font: inherit; font-weight: 600; font-size: .92rem; color: var(--night); cursor: pointer; }
+.qf__chip:hover { border-color: var(--night); }
+.qf__chip[aria-checked="true"] { background: var(--night); border-color: var(--night); color: #fff; }
+.qf__error { font-size: .82rem; color: #b3261e; font-weight: 600; margin: 0; }
+.qf__cta { min-height: 58px; font-size: 1.05rem; font-weight: 700; border-radius: 14px; }
+.qf__trust { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: .82rem; color: var(--muted); }
+.qf__trust li { display: flex; align-items: center; gap: .45rem; }
+.qf__trust svg { color: #0a7d4b; flex: none; }
+.qf__legal { font-size: .78rem; color: var(--muted); margin: 0; }
+.qf__fail { display: grid; gap: .6rem; padding: .85rem; border-radius: 12px; background: #fff4f2; color: var(--ink); }
+.qf__ref { font-weight: 700; color: var(--night); margin: 0; }
+.qf--done { gap: .85rem; }
+/* On phones the quote form sits right under the hero text, so the duplicate "get a quote" button is hidden to keep the form above the fold. */
+@media (max-width: 999px) { .hero__actions--desktop { display: none; } }
+.qf input[type="date"], .qf input[type="time"] { min-width: 0; max-width: 100%; box-sizing: border-box; }

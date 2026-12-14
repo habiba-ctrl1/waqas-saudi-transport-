@@ -686,6 +686,149 @@
       }
     }
   },
+  "qf": {
+    "tabs": {
+      "airport": "Airport",
+      "route": "City to city",
+      "chauffeur": "Chauffeur",
+      "aria": "Choose your trip type"
+    },
+    "title": {
+      "airport": "Airport transfer quote",
+      "route": "City-to-city quote",
+      "chauffeur": "Check chauffeur availability",
+      "corporate": "Business transport quote",
+      "event": "Event transport quote",
+      "umrah": "Hajj and Umrah transfer quote"
+    },
+    "lead": "Takes about 30 seconds. No payment to ask for a quote.",
+    "labels": {
+      "airport": {
+        "from": "Pickup location",
+        "to": "Drop-off location",
+        "date": "Date",
+        "time": "Time",
+        "passengers": "Passengers",
+        "phone": "WhatsApp number"
+      },
+      "route": {
+        "from": "From",
+        "to": "To",
+        "date": "Travel date",
+        "passengers": "Passengers",
+        "phone": "WhatsApp number"
+      },
+      "chauffeur": {
+        "from": "Pickup location",
+        "date": "Date",
+        "duration": "Duration",
+        "passengers": "Passengers",
+        "phone": "WhatsApp number"
+      },
+      "corporate": {
+        "company": "Company name",
+        "contact": "Contact name",
+        "serviceType": "Service type",
+        "passengers": "Number of passengers",
+        "email": "Email (optional)",
+        "phone": "WhatsApp number"
+      },
+      "event": {
+        "eventName": "Event name",
+        "venue": "Venue",
+        "date": "Date",
+        "guests": "Guest count",
+        "phone": "WhatsApp number"
+      },
+      "umrah": {
+        "from": "Pickup city",
+        "to": "Destination",
+        "date": "Arrival date",
+        "passengers": "Number of pilgrims",
+        "phone": "WhatsApp number"
+      }
+    },
+    "placeholders": {
+      "airport": {
+        "from": "e.g. Terminal 5, King Khalid Airport",
+        "to": "Hotel, address or city"
+      },
+      "route": {
+        "from": "City or address",
+        "to": "City or address"
+      },
+      "chauffeur": {
+        "from": "Hotel, address or airport"
+      },
+      "corporate": {
+        "company": "Your company",
+        "contact": "Your name",
+        "email": "name@company.com"
+      },
+      "event": {
+        "eventName": "e.g. Annual conference",
+        "venue": "Venue or hotel"
+      },
+      "umrah": {
+        "from": "e.g. Jeddah Airport",
+        "to": "e.g. Makkah hotel"
+      },
+      "phone": "+966 5x xxx xxxx"
+    },
+    "duration": {
+      "4": "4 hours",
+      "8": "8 hours",
+      "full_day": "Full day",
+      "multi_day": "Several days"
+    },
+    "serviceType": {
+      "airport": "Airport",
+      "intercity": "Intercity",
+      "chauffeur": "Chauffeur",
+      "events": "Events"
+    },
+    "cta": {
+      "airport": "Get Instant Quote",
+      "route": "Request Quote",
+      "chauffeur": "Check Availability",
+      "corporate": "Get Business Quote",
+      "event": "Request Event Quote",
+      "umrah": "Request Transfer Quote"
+    },
+    "sending": "Sending…",
+    "trust": {
+      "free": "Free quote, no payment now",
+      "reply": "Reply within 15 minutes on WhatsApp (8am–12am KSA)",
+      "private": "Private car with a driver, never shared"
+    },
+    "privacy": "By sending, you agree to our <privacy>Privacy Policy</privacy>.",
+    "stepper": {
+      "less": "One fewer",
+      "more": "One more"
+    },
+    "errors": {
+      "required": "Please fill in this field.",
+      "phone": "Enter a valid number with country code, e.g. +966 5x xxx xxxx.",
+      "date": "Choose today or a later date.",
+      "number": "Enter a whole number.",
+      "email": "Enter a valid email address."
+    },
+    "successTitle": "Thanks, we have your request",
+    "reference": "Reference: {ref}",
+    "successText": "We will message you on WhatsApp to confirm the details and send your quotation. This is a quote request, not a confirmed booking.",
+    "continue": "Add more details on WhatsApp",
+    "failed": "We could not send this online. Send the same details on WhatsApp instead:",
+    "rateLimited": "Too many attempts in a short time. Send your request on WhatsApp instead:",
+    "sendOnWhatsApp": "Send on WhatsApp",
+    "message": {
+      "airport": "I would like a quote for an airport transfer from {from} to {to} on {date} at {time} for {passengers} passengers.",
+      "route": "I would like a quote for a private transfer from {from} to {to} on {date} for {passengers} passengers.",
+      "chauffeur": "I would like to check availability for a chauffeur from {from} on {date} for {duration}, {passengers} passengers.",
+      "corporate": "I would like a business quote for {company}. Contact: {contact}. Service: {serviceType}, {passengers} passengers.",
+      "event": "I would like a quote for transport for {eventName} at {venue} on {date} for {guests} guests.",
+      "umrah": "I would like a quote for a Hajj or Umrah transfer from {from} to {to}, arriving {date}, for {passengers} pilgrims."
+    }
+  },
   "quickQuote": {
     "title": "Quick quote in 3 fields",
     "route": "Route",

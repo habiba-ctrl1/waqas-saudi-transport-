@@ -5,7 +5,7 @@ import { renderQuotationPdf, quotationFilename } from "../pdf/quotation";
 import type { QuotationBundle } from "../services/crm";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
 import { copyRecipients } from "./crm-emails";
-import { quotationEmail } from "./templates";
+import { bookingConfirmationEmail, quotationEmail } from "./templates";
 
 /**
  * Emails a quotation PDF to the customer. Each send gets its own idempotency key (quotation id + attempt time), so a
@@ -17,15 +17,16 @@ export async function sendQuotationEmail(b: QuotationBundle, opts: { attemptKey:
   const cfg = emailConfig();
   if (cfg.provider === "none") return { status: "skipped", reason: "EMAIL_PROVIDER is not configured" };
   const pdf = await renderQuotationPdf(b, new Date());
-  const m = quotationEmail({
+  const confirmed = b.quote.status === "accepted";
+  const m = (confirmed ? bookingConfirmationEmail : quotationEmail)({
     quoteRef: b.quote.reference, inquiryRef: b.inquiry.reference, name: b.customer.name,
     pickup: b.inquiry.pickup, dropoff: b.inquiry.dropoff, date: b.inquiry.pickupDate, time: b.inquiry.pickupTime,
     vehicle: b.quote.vehicle, price: money(b.quote.amount, b.quote.currency), validUntil: b.quote.validUntil,
     locale: b.inquiry.locale, whatsapp: CONTACT.whatsappDisplay,
   });
   return sendEmail({
-    template: "quotation", to, bcc: await copyRecipients(to), subject: m.subject, html: m.html, text: m.text,
+    template: confirmed ? "booking_confirmation" : "quotation", to, bcc: await copyRecipients(to), subject: m.subject, html: m.html, text: m.text,
     relatedType: "quotation", relatedId: b.quote.id, idempotencyKey: `quotation:${b.quote.id}:${opts.attemptKey}`,
-    attachments: [{ filename: quotationFilename(b.quote.reference), content: pdf, contentType: "application/pdf" }],
+    attachments: [{ filename: quotationFilename(b.quote.reference, confirmed), content: pdf, contentType: "application/pdf" }],
   }, cfg);
 }

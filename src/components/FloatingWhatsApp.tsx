@@ -27,12 +27,16 @@ export function FloatingWhatsApp({ href, label, aria, locale, bar }: Props) {
   const target = partner ? "apply" : "quote";
 
   useEffect(() => {
-    const el = document.getElementById(target);
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    // Hide once the quote section reaches the top 65% of the screen. A ratio threshold would fail on
+    const els = [document.getElementById("quick-quote"), document.getElementById(target)].filter((x): x is HTMLElement => !!x);
+    if (!els.length || typeof IntersectionObserver === "undefined") return;
+    // Hide once a quote form reaches the top 65% of the screen. A ratio threshold would fail on
     // phones, where the section is taller than the screen and 15% of it never fits in view.
-    const io = new IntersectionObserver(([e]) => setHidden(e.isIntersecting), { rootMargin: "0px 0px -35% 0px", threshold: 0 });
-    io.observe(el);
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target));
+      setHidden(visible.size > 0);
+    }, { rootMargin: "0px 0px -35% 0px", threshold: 0 });
+    els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [target]);
 
@@ -46,13 +50,14 @@ export function FloatingWhatsApp({ href, label, aria, locale, bar }: Props) {
   const quoteHref = partner ? "#apply" : `/${locale}/#quote`;
   const onQuote = (e: React.MouseEvent<HTMLAnchorElement>) => {
     track(partner ? "partner_cta_click" : "quote_cta_click", { location: "sticky_bar", language: locale });
-    const el = document.getElementById(target);
+    // The above-the-fold quick form first (it is the shortest path to a quote), then the full form.
+    const el = (!partner && document.getElementById("quick-quote")) || document.getElementById(target);
     if (!el) return;
     e.preventDefault();
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     // Go straight to the form: on phones the section intro sits a full screen above it.
     (el.querySelector("form") ?? el).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    history.replaceState(null, "", `#${target}`);
+    history.replaceState(null, "", `#${el.id}`);
     // Move focus into the form so keyboard and screen-reader users land in the right place.
     el.querySelector<HTMLElement>("select, input")?.focus({ preventScroll: true });
   };

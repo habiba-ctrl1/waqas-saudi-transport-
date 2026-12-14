@@ -21,7 +21,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     headers: {
       ...PRIVATE,
       "content-type": "application/pdf",
-      "content-disposition": `${download ? "attachment" : "inline"}; filename="${quotationFilename(b.quote.reference)}"`,
+      "content-disposition": `${download ? "attachment" : "inline"}; filename="${quotationFilename(b.quote.reference, b.quote.status === "accepted")}"`,
     },
   });
 }

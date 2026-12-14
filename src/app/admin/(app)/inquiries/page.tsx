@@ -8,10 +8,19 @@ import { ksaToday } from "@/lib/quotation";
 import { Icon } from "../../_ui/icons";
 import { Pager, StatusBadge } from "../../_ui/parts";
 import { Board, type BoardItem } from "./board";
+import { RowActions } from "./row-actions";
 
 export const metadata: Metadata = { title: "Bookings" };
 
 const PAGE = 25;
+/** wa.me link from a phone as customers typed it (+966…, 00966…, 05…, 5…); null when it is not a usable number. */
+function waLink(phone: string | null, name: string) {
+  let d = (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
+  if (/^05\d{8}$/.test(d)) d = `966${d.slice(1)}`;
+  else if (/^5\d{8}$/.test(d)) d = `966${d}`;
+  return d.length >= 9 ? `https://wa.me/${d}?text=${encodeURIComponent(`Hello ${name}, this is RideSaudi about your transfer enquiry.`)}` : null;
+}
+
 const GROUPS = Object.keys(STATUS_GROUPS) as StatusGroup[];
 
 export default async function Inquiries({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; group?: string; page?: string; view?: string }> }) {
@@ -66,7 +75,7 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
       </form>
       {rows.length === 0 ? <div className="card empty">No bookings match. <Link href="/admin/inquiries/new/">Add one</Link>.</div> : (
         <div className="scroll"><table>
-          <thead><tr><th>Ref</th><th>Customer</th><th>Route</th><th>Travel</th><th>Pax</th><th>Vehicle</th><th>Status</th><th>Received (KSA)</th></tr></thead>
+          <thead><tr><th>Ref</th><th>Customer</th><th>Route</th><th>Travel</th><th>Pax</th><th>Vehicle</th><th>Status</th><th>Mark</th><th>Received (KSA)</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/inquiries/${r.id}/`}><b>{r.reference}</b></Link>{r.source === "manual" && <><br /><small>added by hand</small></>}{r.quotes > 0 && <><br /><small>{r.quotes} quote{r.quotes > 1 ? "s" : ""}</small></>}</td>
@@ -76,6 +85,7 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
               <td>{r.adults}</td>
               <td>{r.vehiclePref ?? "—"}</td>
               <td><StatusBadge status={r.status} /></td>
+              <td><RowActions id={r.id} status={r.status} wa={waLink(r.phone, r.name)} /></td>
               <td>{r.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</td>
             </tr>))}</tbody>
         </table></div>)}

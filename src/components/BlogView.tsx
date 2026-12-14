@@ -18,7 +18,7 @@ import { SectionHead } from "./SectionHead";
 import { JsonLd } from "./JsonLd";
 import { ContactRow } from "./ContactCta";
 import { RichText } from "./RichText";
-import { QuickQuoteForm } from "./QuickQuoteForm";
+import { IntentQuoteForm } from "./quote/IntentQuoteForm";
 
 const L = {
   en: { bookTrip: "Want it driven for you? Book a private car:", bookHeavy: "Need it moved? See the service:", home: "Home", blog: "Guides", eyebrow: "Travel guides", heavyEyebrow: "Transport guides", indexH1: "Private transport and heavy transport guides for Saudi Arabia", indexSub: "Practical, plain-language guidance for planning airport pickups, intercity trips, cross-border road journeys, car towing and machinery transport. We publish no prices or unverified claims here.", read: "Read the guide", answer: "Quick answer", plan: "Plan this job", planText: "Pages that match this guide:", related: "Related guides", faq: "Frequently asked questions", updated: "Last reviewed", getQuote: "Get a Quote", crumb: "Breadcrumb", allIn: "All guides in this topic", book: "Book this service", hubOpen: "Open the topic", other: "More guides" },
@@ -215,7 +215,6 @@ export async function BlogPostView({ post, locale }: { post: BlogPost; locale: L
   const hub = post.cluster ? getHub(post.cluster) : undefined;
   const heavy = Boolean(hub?.heavy);
   const form = guidePrefill(post.slug, locale);
-  const quickRoute = form.prefill ? [form.prefill.pickup, form.prefill.dropoff].filter(Boolean).join(locale === "ar" ? " إلى " : " to ") : "";
   return (
     <>
       <JsonLd data={blogPostSchema(post, locale)} />
@@ -243,7 +242,7 @@ export async function BlogPostView({ post, locale }: { post: BlogPost; locale: L
             {heavy && <HeavyWhatsApp locale={locale} topic={c.h1} service={post.heavyService} className="hero__contact" />}
             {!heavy && <ContactRow locale={locale} topic={c.h1} kinds={["whatsapp"]} className="hero__contact" />}
             </div>
-            {!heavy && <QuickQuoteForm locale={locale} service={form.service} route={quickRoute} />}
+            {!heavy && <IntentQuoteForm locale={locale} intent="route" service={form.service} prefill={form.prefill ? { from: form.prefill.pickup, to: form.prefill.dropoff } : undefined} />}
           </div>
         </section>
 

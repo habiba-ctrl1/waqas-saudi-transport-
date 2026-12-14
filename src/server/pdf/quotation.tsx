@@ -91,14 +91,16 @@ export function QuotationDoc({ b, issued }: { b: QuotationBundle; issued: Date }
   const { quote: q, inquiry: i, customer: c } = b;
   const pax = [i.adults ? `${i.adults} adult${i.adults === 1 ? "" : "s"}` : "", i.children ? `${i.children} ${i.children === 1 ? "child" : "children"}` : "", i.infants ? `${i.infants} infant${i.infants === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
   const bags = bagText(i.largeBags, i.smallBags);
+  /** An accepted quotation is the booking confirmation: same document, new heading. */
+  const confirmed = q.status === "accepted";
   return (
-    <Document title={`RideSaudi quotation ${q.reference}`} author="RideSaudi" subject={`Quotation for inquiry ${i.reference}`}>
+    <Document title={`RideSaudi ${confirmed ? "booking confirmation" : "quotation"} ${q.reference}`} author="RideSaudi" subject={`${confirmed ? "Booking confirmation" : "Quotation"} for inquiry ${i.reference}`}>
       <Page size="A4" style={s.page}>
         <View style={s.head}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
           {logoData() ? <Image src={{ data: logoData()!, format: "png" }} style={s.logo} /> : <Text style={s.title}>RideSaudi</Text>}
           <View style={s.headRight}>
-            <Text style={s.title}>QUOTATION</Text>
+            <Text style={s.title}>{confirmed ? "BOOKING CONFIRMATION" : "QUOTATION"}</Text>
             <Text style={s.sub}>{q.reference}</Text>
           </View>
         </View>
@@ -161,4 +163,4 @@ export async function renderQuotationPdf(b: QuotationBundle, issued = b.quote.se
   return renderToBuffer(<QuotationDoc b={b} issued={issued} />);
 }
 
-export const quotationFilename = (ref: string) => `RideSaudi-Quotation-${ref}.pdf`;
+export const quotationFilename = (ref: string, confirmed = false) => `RideSaudi-${confirmed ? "Booking-Confirmation" : "Quotation"}-${ref}.pdf`;

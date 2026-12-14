@@ -23,7 +23,8 @@ import { pagePrefill } from "@/content/location-prefill";
 import { heavyGroup } from "@/lib/heavy-quote";
 import { HeavyPromise, HeavyQuoteSection, HeavySteps, HeavyWhatsApp } from "./HeavyQuoteSection";
 import { HeavyQuickForm } from "./HeavyQuickForm";
-import { QuickQuoteForm } from "./QuickQuoteForm";
+import { IntentQuoteForm } from "./quote/IntentQuoteForm";
+import { intentForPage } from "@/lib/quote-intents";
 import { PriceFrom } from "./PriceFrom";
 import { VehicleRoutes } from "./VehicleRoutes";
 import { vehicleRoutes } from "@/content/vehicle-pages";
@@ -140,7 +141,7 @@ export async function ServicePageView({ page, locale }: { page: ServicePage; loc
             <p className="eyebrow eyebrow--light">{c.eyebrow}</p>
             <h1 id="svc-h1">{c.h1}</h1>
             <p className="svc-hero__sub">{c.summary}</p>
-            <div className="hero__actions">
+            <div className={heavy ? "hero__actions" : "hero__actions hero__actions--desktop"}>
               <a href="#quote" className="btn btn--primary btn--lg">{heavy ? h(`ctas.${heavyGroup(page.heavyService)}`) : t("getQuote")}</a>
             </div>
             {heavy ? (
@@ -156,7 +157,7 @@ export async function ServicePageView({ page, locale }: { page: ServicePage; loc
                 <HeavyQuickForm locale={locale} service={page.heavyService} pickup={prefill?.pickup} />
               </NextIntlClientProvider>
             )}
-            {!heavy && <QuickQuoteForm locale={locale} service={page.service} route={quickRoute} />}
+            {!heavy && <IntentQuoteForm locale={locale} intent={intentForPage(page.path, page.service)} service={page.service} prefill={prefill ? { from: prefill.pickup, to: prefill.dropoff } : undefined} />}
           </div>
         </section>
 
