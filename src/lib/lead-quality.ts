@@ -17,13 +17,15 @@ export type LeadCheck = { complete: boolean; missing: LeadField[] };
 const PLACEHOLDER = "TBC";
 const given = (s: string | undefined) => Boolean(s && s.trim() && s.trim() !== PLACEHOLDER);
 
-export function checkLead(d: Pick<EnquiryInput, "service" | "name" | "phone" | "pickup" | "dropoff" | "date" | "time" | "passengers" | "luggage" | "tripType" | "returnDate" | "flight">): LeadCheck {
+export function checkLead(d: Pick<EnquiryInput, "service" | "name" | "phone" | "pickup" | "dropoff" | "date" | "time" | "passengers" | "luggage" | "tripType" | "returnDate" | "flight">, opts?: { optional?: LeadField[] }): LeadCheck {
   const missing: LeadField[] = [];
   for (const k of ["name", "phone", "pickup", "dropoff", "date", "time", "passengers", "luggage"] as const) if (!given(d[k])) missing.push(k);
   if (d.tripType === "round_trip" && !given(d.returnDate)) missing.push("returnDate");
   if (d.service === "airport" && !given(d.flight)) missing.push("flight");
   // A missing flight number delays nothing: it is asked for on WhatsApp, so it does not make the lead incomplete.
-  return { complete: missing.every((m) => m === "flight"), missing };
+  // Fields a form deliberately does not ask for (e.g. pickup time on the booking form) are still listed to ask, but do not make it incomplete.
+  const optional = new Set<LeadField>(["flight", ...(opts?.optional ?? [])]);
+  return { complete: missing.every((m) => optional.has(m)), missing };
 }
 
 const LABEL: Record<LeadField, string> = {

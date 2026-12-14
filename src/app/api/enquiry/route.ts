@@ -11,6 +11,7 @@ import { errorDetail } from "@/lib/error-detail";
 import { checkLead, leadCheckLine } from "@/lib/lead-quality";
 import { quickToEnquiry, sanitizeQuick, validateQuick } from "@/lib/quick-quote";
 import { validateIntent, type IntentErrors } from "@/lib/quote-intents";
+import { bookingToEnquiry, buildBookingMessage, normalizePhone, sanitizeBooking, validateBooking, type BookingInput } from "@/lib/booking";
 
 export const runtime = "nodejs";
 
@@ -39,13 +40,19 @@ export async function POST(request: Request) {
   let data;
   let quick = false;
   let intentErrors: IntentErrors | null = null;
+  let booking: BookingInput | null = null;
   try {
     const json: unknown = JSON.parse(text);
-    // Three-field quick quote (route, date, WhatsApp): validated on its own fields, then stored as a normal enquiry.
-    const q = sanitizeQuick(json);
-    quick = q !== null;
-    if (q?.intent && q.fields) intentErrors = validateIntent(q.intent, q.fields);
-    data = q ? quickToEnquiry(q) : sanitizeEnquiry(json);
+    // Booking request form (Dec 2026): its own validation, then stored as a normal enquiry (pickup time "TBC").
+    booking = sanitizeBooking(json);
+    if (booking) data = bookingToEnquiry(booking);
+    else {
+      // Three-field quick quote (route, date, WhatsApp): validated on its own fields, then stored as a normal enquiry.
+      const q = sanitizeQuick(json);
+      quick = q !== null;
+      if (q?.intent && q.fields) intentErrors = validateIntent(q.intent, q.fields);
+      data = q ? quickToEnquiry(q) : sanitizeEnquiry(json);
+    }
   } catch {
     data = null;
   }
@@ -56,13 +63,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
 
-  const errors = intentErrors ?? (quick ? validateQuick({ route: data.pickup, date: data.date, phone: data.phone }) : validateEnquiry(data));
+  const errors = booking ? validateBooking(booking) : intentErrors ?? (quick ? validateQuick({ route: data.pickup, date: data.date, phone: data.phone }) : validateEnquiry(data));
   if (Object.keys(errors).length) return NextResponse.json({ error: "validation", fields: errors }, { status: 422 });
 
   const { website: _h, startedAt: _s, ...payload } = data;
   void _h; void _s;
   // Completeness of the details, never a claim that the lead is qualified (that is a staff decision in the CRM).
-  const check = checkLead(payload);
+  // The booking form does not ask for a pickup time (owner decision): staff still see "Ask for: pickup time", but it does not make the lead incomplete.
+  const check = checkLead(payload, booking ? { optional: ["time"] } : undefined);
 
   const dbConfigured = !!process.env.DATABASE_URL;
   let reference: string | undefined;
@@ -132,7 +140,13 @@ export async function POST(request: Request) {
   }
 
   if (stored || other.delivered || (duplicate && stored)) {
-    return NextResponse.json({ ok: true, complete: check.complete, ...(reference ? { reference } : {}), ...(duplicate ? { duplicate: true } : {}) });
+    // Booking form: echo the values exactly as stored, plus the WhatsApp message built from them, so the customer's
+    // WhatsApp text always matches the CRM row.
+    const saved = booking ? {
+      saved: { pickup: payload.pickup, dropoff: payload.dropoff, date: payload.date, passengers: booking.passengers, luggage: booking.luggage, vehicle: booking.vehicle, tripType: booking.tripType, returnDate: payload.returnDate, hours: payload.hours, name: payload.name, phone: normalizePhone(booking.phone) || payload.phone },
+      whatsapp: buildBookingMessage({ ...booking, returnDate: payload.returnDate, hours: payload.hours }, booking.locale),
+    } : {};
+    return NextResponse.json({ ok: true, complete: check.complete, ...(reference ? { reference } : {}), ...(duplicate ? { duplicate: true } : {}), ...saved });
   }
   if (!dbConfigured && !other.configured) { logUndelivered({ ...payload, receivedAt: new Date().toISOString() }); return NextResponse.json({ error: "not_configured" }, { status: 503 }); }
   // Never silently discard a lead: keep it recoverable from the server log, then let the client show the WhatsApp fallback.

@@ -10,10 +10,14 @@ Key non-negotiables (details in SEO-RULES.md):
 - **Every page must be indexable** (200 at its final URL, index/follow, self-canonical, one consistent hreflang set, in the sitemap, 3+ contextual internal links) and highly optimised, unique content. See SEO-RULES.md section 7A.
 
 ## Deploy / push rule
-- Every deploy or push goes to the **saudi-transport** repo: remote `vercel-repo` (https://github.com/habibaasghar/saudi-transport.git). Vercel builds ridesaudi.com from its `main` branch.
-- Do not push to `origin` (saudi-ride-) for deploys.
-- Production = `vercel-repo/main`. Use a non-main branch on `vercel-repo` for previews.
+- Since 2026-12-13 ridesaudi.com is hosted on **Hostinger**, which builds from remote `waqas` (https://github.com/habiba-ctrl1/waqas-saudi-transport-.git) branch `main`. Production = `waqas/main`. RideSaudi work starts from and goes back to `waqas/main` only.
+- Do not push to `origin` (saudi-ride-) or `vercel-repo` (habibaasghar/saudi-transport, Vercel paused).
+- Before pushing: `git fetch waqas main` and merge (other sessions push here too), run tsc, tests and build. Never force-push.
 - Only deploy when the user explicitly asks.
+
+## RideSaudi only — Taxi Saudi Arabia is off limits
+- Taxi Saudi Arabia (taxisaudiarabia.com, GitHub habiba-ctrl1/saudi-ride.git, local folder Documents/WEBSITES/project/taxidriver) is treated as a competitor. Never edit, branch, test or deploy it from RideSaudi work, even if a task mentions both sites. Ask the owner first.
+- The repo names look alike (`saudi-ride-` with a dash = old RideSaudi origin, `saudi-ride` = TSA). Check `git remote -v` before every push.
 
 ## No driver job pages
 - No driver job, driver recruitment, "become a driver", or driver inquiry pages will be built. No job-seeker content, forms, nav links, sitemap entries or database tables for driver applications.
