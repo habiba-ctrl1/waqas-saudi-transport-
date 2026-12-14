@@ -43,3 +43,16 @@ Validation:
 - 14 checked URLs return 200 with a self-canonical and index, follow.
 - New pages are in `routes-*.xml` and linked from 6 pages.
 - Titles are 48 characters or fewer, enforced by the test.
+
+## 2026-12-14 (pass 3) – 12 more distance-first titles, Riyadh–Al Ahsa distance, new Jeddah to Al Ahsa
+| File | Change |
+|---|---|
+| src/content/gsc-2026-12-14c.ts (new) | Titles (EN + AR) lead with the figure already sourced in each body: riyadh-to-madinah 826 km, madinah-to-riyadh 823 km / about 8 h, jeddah-to-taif + taif-to-jeddah 171 km / about 2 h, al-ahsa-to-doha 262 km, riyadh-to-dammam 410 km / about 4 h, riyadh-to-makkah 871 km / about 9 h, makkah-to-taif 89 km, riyadh-to-hail 624 km, riyadh-to-abha 880–950 km, jeddah-to-abha 620–700 km. riyadh-to-al-ahsa had no distance: added about 325 km / 3–3.5 h to the title, description and a new FAQ (himmera 323 km / 2 h 56; daytrip 328 km / 3 h 30). |
+| src/content/route-jeddah-to-al-ahsa.ts (new) | New page Jeddah to Al Ahsa, about 1,270 km / about 12 h (himmera 1,273 km / 11 h 47; consistent with 950 + 325 km). EN + AR. Links from jeddah-to-dammam, riyadh-to-al-ahsa, city-transport/al-ahsa. Evidence: "كم ساعة من جدة إلى الأحساء بالسياره" 3 impressions, pos 18.7. |
+
+Considered and skipped: a Taneem / Masjid Aisha page (already covered by umrah-transport/miqat-transfers) and Al Ahsa to Abha (too close to Dammam to Abha).
+
+Validation:
+- `tsc` clean; vitest 164 passed, with the 10 DB-only failures unchanged; `next build` OK.
+- 20 checked URLs return 200 with a self-canonical.
+- The new page is in the sitemap and linked from 3 pages.
