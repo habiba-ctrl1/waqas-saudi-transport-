@@ -1,5 +1,5 @@
 import { extrasSummary, type EnquiryInput } from "./enquiry";
-import { checkLead, leadCheckLine } from "./lead-quality";
+import { checkLead, gradeLead, leadCheckLine, type LeadGradeResult } from "./lead-quality";
 import { smtpTransport } from "@/server/email/send";
 import { SITE_URL } from "./site";
 
@@ -63,6 +63,8 @@ const KSA = (iso: string) => {
 
 export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}) {
   const check = label ?? checkLead(lead);
+  // Passenger leads only: heavy-transport leads bring their own label and are not graded here.
+  const grade: LeadGradeResult | undefined = label ? undefined : gradeLead(lead, checkLead(lead));
   const ref = meta.reference || "NOT STORED (database unavailable)";
   const bags = [lead.luggage ? `${lead.luggage} large` : "", lead.smallBags ? `${lead.smallBags} small` : ""].filter(Boolean).join(", ");
   const sections: [string, [string, string][]][] = [
@@ -95,6 +97,7 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
     ["Tracking", [
       ["Reference", ref],
       ["Submitted", KSA(lead.receivedAt)],
+      ["Lead grade", grade ? `${grade.grade} - ${grade.reason}` : ""],
       ["Lead check", label ? label.line : leadCheckLine(checkLead(lead)).replace("Lead check: ", "")],
       ["Sent from page", lead.source],
       ["Came from", Object.entries(lead.attribution ?? {}).map(([k, v]) => `${k}=${v}`).join(", ")],
@@ -105,7 +108,7 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
   const html = `<!doctype html><html><body style="margin:0;background:#EAF6FF;font-family:Segoe UI,Arial,sans-serif;color:#0B1F3A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fff;border-radius:8px;overflow:hidden">
-<tr><td style="background:#0B1F3A;color:#fff;padding:18px 22px"><div style="font-size:12px;letter-spacing:.08em;color:#38BDF8;font-weight:700">${banner}${check.complete ? "" : " · INCOMPLETE DETAILS"}${label?.tag ? ` · ${esc(label.tag)}` : ""}</div>
+<tr><td style="background:#0B1F3A;color:#fff;padding:18px 22px"><div style="font-size:12px;letter-spacing:.08em;color:#38BDF8;font-weight:700">${banner}${check.complete ? "" : " · INCOMPLETE DETAILS"}${label?.tag ? ` · ${esc(label.tag)}` : ""}${grade ? ` · GRADE ${grade.grade}` : ""}</div>
 <div style="font-size:20px;font-weight:700;margin-top:4px">${esc(lead.pickup)} &rarr; ${esc(lead.dropoff)}</div>
 <div style="font-size:14px;color:#cbd5e1;margin-top:4px">${esc(ref)} · ${esc(lead.date)} ${esc(lead.time)}</div></td></tr>
 <tr><td style="padding:8px 22px 4px">${sections.map(([title, rows]) => {
@@ -121,7 +124,7 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
   const route = `${lead.pickup} to ${lead.dropoff}`.slice(0, 90);
   const subject = label
     ? `${label.tag ? `${label.tag} ` : ""}${check.complete ? "New enquiry" : "Incomplete enquiry"}: ${lead.service} · ${lead.name}${meta.reference ? ` · ${meta.reference}` : ""}`
-    : `${meta.returning ? "RETURNING CUSTOMER - " : ""}NEW BOOKING REQUEST – ${route} – ${meta.reference || "NOT STORED"}${check.complete ? "" : " (incomplete)"}`;
+    : `${meta.returning ? "RETURNING CUSTOMER - " : ""}NEW BOOKING REQUEST – ${route} – ${meta.reference || "NOT STORED"}${check.complete ? "" : " (incomplete)"}${grade && (grade.grade === "C" || grade.grade === "D") ? ` (grade ${grade.grade}: ${grade.reason})` : ""}`;
   return { html, text, subject: subject.replace(/[\r\n]+/g, " ").slice(0, 200) };
 }
 

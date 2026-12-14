@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 import { createInquiry } from "@/server/services/inquiry";
 import { allow } from "@/server/services/ratelimit";
 import { errorDetail } from "@/lib/error-detail";
-import { checkLead, leadCheckLine } from "@/lib/lead-quality";
+import { checkLead, gradeLead, leadCheckLine, leadGradeLine } from "@/lib/lead-quality";
 import { quickToEnquiry, sanitizeQuick, validateQuick } from "@/lib/quick-quote";
 import { validateIntent, type IntentErrors } from "@/lib/quote-intents";
 
@@ -63,6 +63,8 @@ export async function POST(request: Request) {
   void _h; void _s;
   // Completeness of the details, never a claim that the lead is qualified (that is a staff decision in the CRM).
   const check = checkLead(payload);
+  // Buying-intent grade A-D: a first sort for staff (shared-seat or job requests flagged), never the CRM status itself.
+  const grade = gradeLead(payload, check);
 
   const dbConfigured = !!process.env.DATABASE_URL;
   let reference: string | undefined;
@@ -92,7 +94,7 @@ export async function POST(request: Request) {
         childSeats: Number(payload.childSeats) || 0,
         vehiclePref: payload.vehicle || undefined, flightNo: payload.flight || undefined,
         customerNotes: payload.notes || undefined, locale: payload.locale, sourcePage: payload.source,
-        specialRequirements: [leadCheckLine(check), extrasSummary(payload)].filter(Boolean).join("\n"), attribution: payload.attribution,
+        specialRequirements: [leadGradeLine(grade), leadCheckLine(check), extrasSummary(payload)].filter(Boolean).join("\n"), attribution: payload.attribution,
         source: "website",
       }, { ipHash: createHash("sha256").update(ip + salt).digest("hex").slice(0, 32) });
       reference = result.reference;
