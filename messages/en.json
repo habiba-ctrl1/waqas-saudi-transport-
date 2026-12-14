@@ -716,6 +716,7 @@
         "to": "To",
         "date": "Travel date",
         "passengers": "Passengers",
+        "vehicle": "Vehicle (optional)",
         "phone": "WhatsApp number"
       },
       "chauffeur": {
@@ -723,6 +724,7 @@
         "date": "Date",
         "duration": "Duration",
         "passengers": "Passengers",
+        "vehicle": "Vehicle (optional)",
         "phone": "WhatsApp number"
       },
       "corporate": {
@@ -745,6 +747,7 @@
         "to": "Destination",
         "date": "Arrival date",
         "passengers": "Number of pilgrims",
+        "vehicle": "Vehicle (optional)",
         "phone": "WhatsApp number"
       }
     },
@@ -787,6 +790,12 @@
       "chauffeur": "Chauffeur",
       "events": "Events"
     },
+    "vehicle": {
+      "sedan": "Sedan",
+      "suv": "SUV (GMC Yukon class)",
+      "van": "Van (Hyundai Staria)",
+      "vip": "VIP / luxury"
+    },
     "cta": {
       "airport": "Get Instant Quote",
       "route": "Request Quote",
@@ -826,7 +835,8 @@
       "chauffeur": "I would like to check availability for a chauffeur from {from} on {date} for {duration}, {passengers} passengers.",
       "corporate": "I would like a business quote for {company}. Contact: {contact}. Service: {serviceType}, {passengers} passengers.",
       "event": "I would like a quote for transport for {eventName} at {venue} on {date} for {guests} guests.",
-      "umrah": "I would like a quote for a Hajj or Umrah transfer from {from} to {to}, arriving {date}, for {passengers} pilgrims."
+      "umrah": "I would like a quote for a Hajj or Umrah transfer from {from} to {to}, arriving {date}, for {passengers} pilgrims.",
+      "vehicle": "Preferred vehicle: {vehicle}."
     }
   },
   "quickQuote": {

@@ -70,7 +70,8 @@ export function IntentQuoteForm({
   };
   const message = useMemo(
     () => buildMessage(intent, { ...values, date: prettyDate(values.date) }, (k, v) => tr(`message.${k}`, v),
-      values.duration ? tr(`duration.${values.duration}`) : undefined, values.serviceType ? tr(`serviceType.${values.serviceType}`) : undefined),
+      values.duration ? tr(`duration.${values.duration}`) : undefined, values.serviceType ? tr(`serviceType.${values.serviceType}`) : undefined,
+      values.vehicle && fields.some((f) => f.key === "vehicle") ? tr(`vehicle.${values.vehicle}`) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [intent, values, locale],
   );
@@ -168,8 +169,8 @@ export function IntentQuoteForm({
       control = (
         <div className="qf__chips" role="radiogroup" aria-labelledby={`${id}-l`} aria-describedby={err ? `${id}-e` : undefined}>
           {def.options?.map((o) => (
-            <button key={o} type="button" role="radio" aria-checked={values[def.key] === o} className="qf__chip" onClick={() => setField(def, o)}>
-              {tr(def.key === "duration" ? `duration.${o}` : `serviceType.${o}`)}
+            <button key={o} type="button" role="radio" aria-checked={values[def.key] === o} className="qf__chip" onClick={() => setField(def, !def.required && values[def.key] === o ? "" : o)}>
+              {tr(def.key === "duration" ? `duration.${o}` : def.key === "vehicle" ? `vehicle.${o}` : `serviceType.${o}`)}
             </button>
           ))}
         </div>
