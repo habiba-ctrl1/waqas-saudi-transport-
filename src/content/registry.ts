@@ -26,6 +26,7 @@ import { applyRoutePatches, priorityRoutesB } from "./priority-routes-b";
 import { priorityRoutesC } from "./priority-routes-c";
 import { priorityRoutesD } from "./priority-routes-d";
 import { applyLinkBoosts } from "./link-boosts";
+import { applyCrawlLinks } from "./crawl-links-2026-12-14";
 import { heavyHubAndCars } from "./heavy/hub-and-cars";
 import { heavyRecovery } from "./heavy/recovery";
 import { applyHeavyGrowth } from "./heavy/growth";
@@ -88,6 +89,8 @@ for (const p of pages) if (jeddahBacklinks[p.path]) p.related.push(...jeddahBack
 for (const p of pages) if (locationBacklinks[p.path]) p.related.push(...locationBacklinks[p.path]);
 
 applyLinkBoosts(pages);
+// Links from already-crawled pages to booking pages Google has not fetched yet (crawl-links-2026-12-14.ts).
+applyCrawlLinks(pages);
 
 // Consolidated pages (./consolidated.ts): drop them and point every link at their destination.
 for (let i = pages.length - 1; i >= 0; i--) if (consolidated[pages[i].path]) pages.splice(i, 1);

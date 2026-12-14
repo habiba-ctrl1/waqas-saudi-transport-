@@ -31,6 +31,10 @@ export const alulaDistanceHubPost: BlogPost = {
     `${I}/alula-to-dammam`,
     `${S}/tourism-transport/alula`,
     `${S}/airport-transfers/alula-airport`,
+    // 2026-12-14: the return trips (Arabic pages not crawled yet).
+    `${I}/alula-to-madinah`,
+    `${I}/alula-to-jeddah`,
+    `${I}/alula-to-riyadh`,
   ],
   copy: {
     en: {

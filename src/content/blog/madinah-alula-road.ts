@@ -26,6 +26,9 @@ export const madinahAlulaPost: BlogPost = {
     `${S}/city-transport/madinah`,
     `${I}/riyadh-to-alula`,
     `${I}/jeddah-to-alula`,
+    // 2026-12-14: many readers combine AlUla with Umrah (the guide suggests continuing "onward to Makkah"); both pages are uncrawled.
+    `${I}/madinah-to-makkah`,
+    `${S}/umrah-transport`,
   ],
   copy: {
     en: {
