@@ -144,6 +144,7 @@ export const pageImages: Record<string, PageImage> = {
   "services/recovery-heavy-transport/forklift-transport": inbox.forkliftTrailer,
   // City pages use the real city photographs already on the site.
   "services/recovery-heavy-transport/satha-car-recovery/riyadh": images.riyadh,
+  "services/recovery-heavy-transport/car-transport-between-cities/riyadh-to-jeddah": images.jeddah,
   "services/recovery-heavy-transport/satha-car-recovery/jeddah": images.jeddah,
   "services/recovery-heavy-transport/satha-car-recovery/dammam": images.alKhobar,
   "services/recovery-heavy-transport/heavy-equipment-transport/riyadh": images.riyadh,

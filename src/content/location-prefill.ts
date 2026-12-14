@@ -115,6 +115,7 @@ export const locationPrefill: Record<string, { pickup: L; dropoff: L }> = {
   [`${S}/tourism-transport/riyadh-sightseeing`]: both(city.riyadh, city.riyadh),
   // Heavy transport city pages (heavy quote form): the job starts in that city.
   [`${H}/satha-car-recovery/riyadh`]: from(city.riyadh),
+  [`${H}/car-transport-between-cities/riyadh-to-jeddah`]: both(city.riyadh, city.jeddah),
   [`${H}/satha-car-recovery/jeddah`]: from(city.jeddah),
   [`${H}/satha-car-recovery/dammam`]: from(l("Dammam / Al Khobar", "الدمام / الخبر")),
   [`${H}/heavy-equipment-transport/riyadh`]: from(city.riyadh),
