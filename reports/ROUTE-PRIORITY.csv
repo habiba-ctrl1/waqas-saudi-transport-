@@ -1,0 +1,11 @@
+route,exists,gsc_evidence_28d,demand_source,commercial_intent,overlap,decision,priority,notes
+makkah-to-dammam,no,"makkah to dammam: 14 impr pos 60",GSC,high (family return after Umrah),dammam-to-makkah is Umrah/miqat-focused,BUILT 2026-12-14,P1,"Different trip: return load, Haram pickup, night in Riyadh. Links from dammam-to-makkah, city makkah, city dammam"
+tabuk-to-riyadh,no (riyadh-to-tabuk covers both directions),"من تبوك إلى الرياض كم ساعة: 4 impr pos 38",GSC,medium,riyadh-to-tabuk has a Tabuk to Riyadh section,REJECT new page; fixed title on riyadh-to-tabuk,-,One page serves both directions
+hafar-al-batin-to-riyadh,no (riyadh-to-hafar-al-batin covers both),"من الحفر الى الرياض: 3 impr pos 38",GSC,medium,riyadh-to-hafar-al-batin bidirectional,REJECT new page; fixed distance on existing page,-,
+dammam-to-yanbu,no,"من الدمام إلى ينبع كم ساعة بالسياره: 8 impr pos 28",GSC,low-medium,none,P2 - build after P1 pages are crawled,P2,Needs verified distance
+jeddah-to-al-ahsa,no,"كم ساعة من جدة إلى الأحساء بالسياره: 3 impr",GSC,low-medium,jeddah-to-dammam,P3,P3,
+al-ahsa-to-abha,no,"من الاحساء الى ابها: 3 impr pos 4.7",GSC,low,none,P3,P3,
+yanbu-to-madinah,no (madinah-to-yanbu exists),none,owner list,medium,madinah-to-yanbu,P2 after madinah-to-yanbu is indexed (it is discovered-not-crawled),P2,
+jazan-to-abha,no (abha-to-jazan exists 10 Dec),none,owner list,low,abha-to-jazan,P3,P3,
+buraydah-to-riyadh / hail-to-riyadh,no (riyadh-to-* exist),none,owner list,medium,riyadh-to-buraydah / riyadh-to-hail,REJECT for now: covered both ways,-,
+jubail-to-dammam / al-khobar-to-jubail / al-ahsa-to-dammam,partial (dammam-to-jubail; dammam-to-al-ahsa),"dammam-to-jubail AR 5 impr",GSC,medium (industrial),existing reverse pages,P3,P3,
