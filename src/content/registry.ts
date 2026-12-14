@@ -61,6 +61,8 @@ import { growthRoutePages, applyGrowth20261204 } from "./growth-2026-12-04";
 import { growth1210Pages, applyGrowth20261210 } from "./growth-2026-12-10";
 import { applyGsc20261214 } from "./gsc-2026-12-14";
 import { makkahToDammam, applyMakkahToDammam } from "./route-makkah-to-dammam";
+import { applyGsc20261214b } from "./gsc-2026-12-14b";
+import { routes20261214, applyRoutes20261214 } from "./routes-2026-12-14";
 import { moreVehiclePages } from "./fleet-growth-2026-12-04";
 
 export const pages: ServicePage[] = [servicesHub, ...airportPages, ...umrahIntercityPages, ...eventLuxuryChauffeurPages, ...batch2Pages, ...batch3Routes, ...batch4, ...batch5, ...batch6, ...batch7, ...batch8Riyadh, ...batch9RiyadhCrossBorder, ...batch10RiyadhRoutes, ...batch11RiyadhRoutes, ...batch12GapRoutes, ...batch13EasternProvince, ...batch14OriginRoutes, ...batch15CitiesAirports, ...batch16ReverseAlulaRoutes, ...priorityRoutes, ...priorityRoutesB, ...priorityRoutesC, ...priorityRoutesD, ...batch17JeddahRoutes, ...batch18Locations, ...heavyHubAndCars, ...heavyRecovery, ...heavyTrailers, ...heavyMachines, ...heavyCities, madinahToRiyadh, jeddahToAlBaha, alBahaToJeddah];
@@ -125,6 +127,11 @@ applyGsc20261214(pages);
 // Makkah to Dammam 2026-12-14 (./route-makkah-to-dammam.ts): reverse of Dammam to Makkah, GSC evidence.
 pages.push(makkahToDammam);
 applyMakkahToDammam(pages);
+// Distance-first titles for 8 routes with "how far / how many hours" queries (./gsc-2026-12-14b.ts).
+applyGsc20261214b(pages);
+// Dammam to Yanbu and Dammam to Abha 2026-12-14 (./routes-2026-12-14.ts), GSC evidence.
+pages.push(...routes20261214);
+applyRoutes20261214(pages);
 for (const [vehicle, v] of Object.entries(vehicleRoutes))
   for (const r of v.routes) {
     const page = pages.find((p) => p.path === r.path);

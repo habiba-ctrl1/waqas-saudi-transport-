@@ -95,6 +95,8 @@ export const routePrefill: Record<string, Pair> = {
   "services/umrah-transport/jeddah-airport-to-makkah": p(["Jeddah Airport (JED)", "Makkah"], ["مطار جدة (JED)", "مكة المكرمة"]),
   [`${I}/dammam-to-makkah`]: p(["Dammam", "Makkah"], ["الدمام", "مكة المكرمة"]),
   [`${I}/makkah-to-dammam`]: p(["Makkah", "Dammam"], ["مكة المكرمة", "الدمام"]),
+  [`${I}/dammam-to-yanbu`]: p(["Dammam", "Yanbu"], ["الدمام", "ينبع"]),
+  [`${I}/dammam-to-abha`]: p(["Dammam", "Abha"], ["الدمام", "أبها"]),
   [`${I}/dammam-to-madinah`]: p(["Dammam", "Madinah"], ["الدمام", "المدينة المنورة"]),
   [`${I}/madinah-to-taif`]: p(["Madinah", "Taif"], ["المدينة المنورة", "الطائف"]),
   [`${I}/makkah-to-yanbu`]: p(["Makkah", "Yanbu"], ["مكة المكرمة", "ينبع"]),

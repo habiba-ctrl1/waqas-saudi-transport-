@@ -29,3 +29,17 @@ GSC actions:
 - Further requests were blocked by a Google reCAPTCHA (Claude does not solve these).
 
 **Not deployed.** Hostinger builds from `habiba-ctrl1/waqas-saudi-transport-`, and this PC's GitHub login (habibaasghar) gets 401 there.
+
+## 2026-12-14 (pass 2) – distance-first titles + 2 new Eastern Province routes
+Evidence: GSC query report, 28 days to 11 Dec (read 14 Dec).
+| File | Change |
+|---|---|
+| src/content/gsc-2026-12-14b.ts (new) | Titles (EN + AR) now lead with the distance already sourced in each body: riyadh-to-jeddah, jeddah-to-riyadh, jeddah-to-dammam, jeddah-to-al-baha, jeddah-to-yanbu, dammam-to-kuwait-city, riyadh-to-manama, tabuk-to-amman. New descriptions for jeddah-to-dammam and jeddah-to-yanbu, which had no figure. No new facts. |
+| src/content/routes-2026-12-14.ts (new) | New pages dammam-to-yanbu (about 1,450 km, 13–14 h; Rome2Rio 1,456 / Air Miles 1,453; consistent with our Dammam–Madinah 1,227 + Madinah–Yanbu 246) and dammam-to-abha (about 1,330–1,355 km, 15–16 h; Rome2Rio 1,354 / Air Miles 1,331). EN + AR. Links from dammam-to-madinah, madinah-to-yanbu, riyadh-to-abha, city-transport yanbu/abha/dammam. |
+| registry.ts, images.ts, prices.ts, route-prefill.ts | Wiring for both new pages. |
+
+Validation:
+- `tsc` clean; vitest 148 passed, with the 10 DB-only failures unchanged; `next build` OK.
+- 14 checked URLs return 200 with a self-canonical and index, follow.
+- New pages are in `routes-*.xml` and linked from 6 pages.
+- Titles are 48 characters or fewer, enforced by the test.
