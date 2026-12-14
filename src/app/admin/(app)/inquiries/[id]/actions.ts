@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/session";
 import { addNote, createQuotation, getInquiry, getQuotation, logReviewRequest, markQuotationSent, setInquiryStatus, setQuotationStatus } from "@/server/services/crm";
-import { archiveBooking, completeTrip, getReceipt, logThankYou, markReceiptSent, saveDriver, setFollowUp, updateBooking, voidReceipt } from "@/server/services/bookings";
+import { archiveBooking, completeTrip, deleteBookingPermanently, getReceipt, logThankYou, markReceiptSent, saveDriver, setFollowUp, updateBooking, voidReceipt } from "@/server/services/bookings";
 import { sendQuotationEmail } from "@/server/email/quotation-email";
 import { sendReceiptEmail, sendThankYouEmail } from "@/server/email/crm-emails";
 import type { SendOutcome } from "@/server/email/send";
@@ -138,7 +138,7 @@ export async function changeQuotationStatus(_: ActionState, form: FormData): Pro
   if (!b) return fail("Unknown quotation.");
   await setQuotationStatus(qid.data, st.data, me);
   revalidatePath(path(b.inquiry.id));
-  return done(`Quotation marked ${st.data}.`);
+  return done(st.data === "accepted" ? "Quotation accepted. Email the booking confirmation to the customer below." : `Quotation marked ${st.data}.`);
 }
 
 /* ------------------------------------------------------------------ CRM Pro ------------------------------------------------------------------ */
@@ -306,4 +306,19 @@ export async function archiveBookingAction(_: ActionState, form: FormData): Prom
   await archiveBooking(id.data, me);
   revalidatePath("/admin/inquiries/");
   return done("Booking archived. It is hidden from every list.");
+}
+
+export async function deleteBookingAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const me = await requireAdmin("owner");
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return fail("Unknown booking.");
+  if (text(form, "confirm") !== "DELETE") return fail("Type DELETE in capitals to confirm.");
+  try {
+    await deleteBookingPermanently(id.data, me);
+  } catch {
+    return fail("Could not delete this booking.");
+  }
+  revalidatePath("/admin/inquiries/");
+  revalidatePath("/admin/dashboard/");
+  return done("Booking deleted permanently.");
 }

@@ -21,3 +21,21 @@ export async function moveCard(id: string, stage: StatusGroup): Promise<{ ok: bo
   revalidatePath("/admin/dashboard/");
   return { ok: true };
 }
+
+const QUICK = { progress: "contacted", proceed: "booked", drop: "lost" } as const;
+
+/** One-click mark from the bookings list: in progress, proceeding (booked) or not proceeding (lost). */
+export async function quickMark(id: string, mark: keyof typeof QUICK): Promise<{ ok: boolean; error?: string }> {
+  const me = await requireAdmin();
+  const uid = z.string().uuid().safeParse(id);
+  const status = QUICK[mark];
+  if (!uid.success || !status) return { ok: false, error: "Invalid request." };
+  try {
+    await setInquiryStatus(uid.data, status, me);
+  } catch {
+    return { ok: false, error: "Could not update the status." };
+  }
+  revalidatePath("/admin/inquiries/");
+  revalidatePath("/admin/dashboard/");
+  return { ok: true };
+}

@@ -83,6 +83,30 @@ export async function archiveBooking(id: string, actor: Actor) {
   });
 }
 
+/**
+ * Permanent delete for test and spam enquiries (owner only, typed confirmation in the UI). Unlike archiveBooking this
+ * removes the booking, its quotations, receipts, notes, activity and email log rows, and the customer when nothing else
+ * refers to them. The audit log keeps who did it and the reference.
+ */
+export async function deleteBookingPermanently(id: string, actor: Actor) {
+  return db().transaction(async (tx) => {
+    const [inq] = await tx.select({ reference: schema.inquiries.reference, customerId: schema.inquiries.customerId }).from(schema.inquiries).where(eq(schema.inquiries.id, id)).limit(1);
+    if (!inq) throw new Error("not_found");
+    const qs = await tx.select({ id: schema.quotations.id }).from(schema.quotations).where(eq(schema.quotations.inquiryId, id));
+    const rs = await tx.select({ id: schema.receipts.id }).from(schema.receipts).where(eq(schema.receipts.inquiryId, id));
+    const related = [id, ...qs.map((x) => x.id), ...rs.map((x) => x.id)];
+    await tx.delete(schema.emailLogs).where(sql`${schema.emailLogs.relatedId} in (${sql.join(related.map((v) => sql`${v}::uuid`), sql`, `)})`);
+    await tx.delete(schema.receipts).where(eq(schema.receipts.inquiryId, id));
+    await tx.delete(schema.quotations).where(eq(schema.quotations.inquiryId, id));
+    await tx.delete(schema.inquiryMessages).where(eq(schema.inquiryMessages.inquiryId, id));
+    await tx.delete(schema.inquiryActivities).where(eq(schema.inquiryActivities.inquiryId, id));
+    await tx.delete(schema.inquiries).where(eq(schema.inquiries.id, id));
+    await tx.delete(schema.customers).where(and(eq(schema.customers.id, inq.customerId), sql`not exists (select 1 from inquiries i where i.customer_id = ${inq.customerId})`));
+    await tx.insert(schema.auditLogs).values({ actorId: actor.id, actorEmail: actor.email, action: "inquiry.purge", entity: "inquiry", entityId: id, before: { reference: inq.reference } });
+    return inq.reference;
+  });
+}
+
 /* ----------------------------------------------------------------------------------------------------------------
  * Receipts
  * ------------------------------------------------------------------------------------------------------------- */

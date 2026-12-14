@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import {
-  archiveBookingAction, changeQuotationStatus, changeStatus, completeBooking, editBooking, emailQuotation, requestReview, resendReceipt, resendThanks,
+  archiveBookingAction, deleteBookingAction, changeQuotationStatus, changeStatus, completeBooking, editBooking, emailQuotation, requestReview, resendReceipt, resendThanks,
   saveDriverInfo, saveFollowUp, saveNote, saveQuotation, voidReceiptAction, type ActionState,
 } from "./actions";
 import { INQUIRY_STATUSES, PAYMENT_METHODS, statusLabel } from "@/lib/quotation";
@@ -92,15 +92,16 @@ export function QuotationForm({ id, d, vehicles }: { id: string; d: QuoteDefault
   );
 }
 
-export function SendQuoteButton({ quotationId, email, sent }: { quotationId: string; email: string | null; sent: boolean }) {
+export function SendQuoteButton({ quotationId, email, sent, confirmed = false }: { quotationId: string; email: string | null; sent: boolean; confirmed?: boolean }) {
+  const what = confirmed ? "booking confirmation" : "quotation";
   const [attempt] = useState(() => crypto.randomUUID());
   const [s, act, pending] = useActionState(emailQuotation, {});
   if (!email) return <span className="hint">No customer email: share the PDF on WhatsApp.</span>;
   return (
-    <form action={act} className="inline" onSubmit={(e) => { if (!confirm(`${sent ? "Send again" : "Send"} this quotation to ${email}?`)) e.preventDefault(); }}>
+    <form action={act} className="inline" onSubmit={(e) => { if (!confirm(`${sent ? "Send again" : "Send"} this ${what} to ${email}?`)) e.preventDefault(); }}>
       <input type="hidden" name="quotationId" value={quotationId} />
       <input type="hidden" name="attempt" value={attempt} />
-      <button className="btn" disabled={pending || !!s.ok}><Icon.mail />{pending ? "Sending…" : sent ? "Email again" : "Email to customer"}</button>
+      <button className="btn" disabled={pending || !!s.ok}><Icon.mail />{pending ? "Sending…" : confirmed ? (sent ? "Email confirmation again" : "Email booking confirmation") : sent ? "Email again" : "Email to customer"}</button>
       <Msg s={s} />
     </form>
   );
@@ -288,5 +289,20 @@ export function MessageCard({ title, text, href, hrefLabel }: { title: string; t
         {href && <a className="btn wa sm" href={href} target="_blank" rel="noopener noreferrer"><Icon.whatsapp />{hrefLabel}</a>}
       </div>
     </details>
+  );
+}
+
+/** Owner only. For test and spam enquiries: removes the booking and everything attached to it for good. */
+export function DeleteButton({ id }: { id: string }) {
+  const router = useRouter();
+  const [s, act, pending] = useActionState(deleteBookingAction, {});
+  useEffect(() => { if (s.ok) router.push("/admin/inquiries/"); }, [s, router]);
+  return (
+    <form action={act} className="stack" onSubmit={(e) => { if (!confirm("Delete this booking permanently? This cannot be undone.")) e.preventDefault(); }}>
+      <input type="hidden" name="id" value={id} />
+      <label>Delete permanently (test or spam only). Type DELETE to confirm<input name="confirm" autoComplete="off" placeholder="DELETE" /></label>
+      <button className="btn soft sm" disabled={pending}>{pending ? "Deleting…" : "Delete permanently"}</button>
+      <Msg s={s} />
+    </form>
   );
 }

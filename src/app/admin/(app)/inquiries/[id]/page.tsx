@@ -8,7 +8,7 @@ import { fleetCategories, otherVehicleValue } from "@/content/fleet";
 import { addDays, DEFAULT_EXCLUSIONS, DEFAULT_INCLUSIONS, ksaToday, money, paymentLabel, STAGES, stageOf, statusLabel } from "@/lib/quotation";
 import { driverDetailsForCustomer, driverMessage, followUpWhatsApp, quoteWhatsApp, thanksWhatsApp, waLink } from "@/lib/messages";
 import {
-  ArchiveButton, CompleteForm, DriverForm, EditBookingForm, FollowUpForm, MessageCard, NoteForm, QuotationForm, QuoteStatusButtons, ReceiptActions,
+  ArchiveButton, DeleteButton, CompleteForm, DriverForm, EditBookingForm, FollowUpForm, MessageCard, NoteForm, QuotationForm, QuoteStatusButtons, ReceiptActions,
   ReviewRequestButton, SendQuoteButton, StatusForm, ThanksButton,
 } from "./forms";
 import { REVIEW_ACTIVITY, reviewRequestDue, reviewRequestHref, reviewRequestMessage } from "@/lib/review-request";
@@ -147,7 +147,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
                 <div className="actions">
                   <a className="btn soft sm" href={`/api/admin/quotations/${q.id}/pdf/`} target="_blank" rel="noopener">View PDF</a>
                   <a className="btn soft sm" href={`/api/admin/quotations/${q.id}/pdf/?download=1`}><Icon.download />Download</a>
-                  {q.status !== "cancelled" && <SendQuoteButton quotationId={q.id} email={c.email} sent={!!q.sentAt} />}
+                  {q.status !== "cancelled" && <SendQuoteButton quotationId={q.id} email={c.email} sent={!!q.sentAt} confirmed={q.status === "accepted"} />}
                 </div>
                 {(q.status === "sent" || q.status === "draft") && <QuoteStatusButtons quotationId={q.id} />}
               </div>
@@ -257,7 +257,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
             <ul className="notes">{d.notes.map((n) => <li key={n.id}><time>{ksa(n.createdAt)} · {n.author ?? "staff"}</time><p className="pre">{n.body}</p></li>)}</ul>
           </section>
 
-          {me.role !== "staff" && <section className="card"><h2>Danger zone</h2><ArchiveButton id={i.id} /></section>}
+          {me.role !== "staff" && <section className="card"><h2>Danger zone</h2><ArchiveButton id={i.id} />{me.role === "owner" && <DeleteButton id={i.id} />}</section>}
         </div>
       </div>
     </>
