@@ -56,3 +56,15 @@ Validation:
 - `tsc` clean; vitest 164 passed, with the 10 DB-only failures unchanged; `next build` OK.
 - 20 checked URLs return 200 with a self-canonical.
 - The new page is in the sitemap and linked from 3 pages.
+
+## 2026-12-14 (pass 4) – car transport Riyadh to Jeddah + 3 distance titles
+| File | Change |
+|---|---|
+| src/content/pass4-2026-12-14.ts (new) | New heavy page `recovery-heavy-transport/car-transport-between-cities/riyadh-to-jeddah` (EN + AR), "سطحة من الرياض إلى جدة": 20 impressions, position 44, the largest unaddressed query. It covers both directions and uses only the service and corridor already offered on car-transport-between-cities, with the site's 955 km / 871 km car figures. No prices, transit times or new capability. Links from car-transport-between-cities, satha riyadh, satha jeddah and passenger riyadh-to-jeddah. |
+| | Distance-first titles: jeddah-to-makkah (88 km, about 1 h), jeddah-to-madinah (404 km, about 4 h), dammam-to-doha (3.5–5 h before border time, as in its body). |
+| images.ts, location-prefill.ts, registry.ts | Wiring (Jeddah image; heavy form prefilled Riyadh → Jeddah). |
+
+Validation:
+- `tsc` clean; vitest 164 passed, with the 10 DB-only failures unchanged; `next build` OK.
+- 8 checked URLs return 200 with a self-canonical, index, follow and 6 hreflang.
+- The new page is in `heavy-*.xml` and linked from 4 pages, with Service, FAQPage and BreadcrumbList schema.
