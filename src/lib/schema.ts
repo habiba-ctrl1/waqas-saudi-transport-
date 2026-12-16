@@ -6,6 +6,7 @@ import { jordanPages } from "@/content/jordan";
 import { JORDAN_ONLY_PATHS, jordanDomesticPages } from "@/content/jordan-domestic";
 import { pageUrl, localeUrl, SITE_URL } from "@/lib/site";
 import { CONTACT } from "@/config/contact";
+import { CITY } from "@/content/auto-links";
 
 /** The single Organization node (with official contact points), shared by every page's JSON-LD graph. */
 export function organizationSchema() {
@@ -43,7 +44,18 @@ function areaServed(path: string, locale: Locale) {
   // Saudi–Jordan cross-border pages (src/content/jordan.ts) serve both countries, as their visible copy says.
   if (JORDAN_ONLY_PATHS.has(path)) return { "@type": "Country", name: locale === "ar" ? "الأردن" : "Jordan" };
   if (JORDAN_PATHS.has(path)) return [saudi, { "@type": "Country", name: locale === "ar" ? "الأردن" : "Jordan" }];
-  return saudi;
+  // Location pages: name the cities in the URL (and so in the page's title and H1) before the country.
+  const cities = citiesInPath(path).map((k) => ({ "@type": "City", name: CITY[k][locale === "ar" ? 1 : 0][0] }));
+  return cities.length ? [...cities, saudi] : saudi;
+}
+
+/** City slugs a location page is about: "intercity-transfers/jeddah-to-umluj" -> jeddah, umluj; "city-transport/abha" -> abha. */
+export function citiesInPath(path: string): string[] {
+  const m = path.match(/^services\/(intercity-transfers|city-transport|airport-transfers|tourism-transport)\/([a-z-]+)$/);
+  if (!m) return [];
+  const slug = m[2].replace(/-airport$/, "");
+  const parts = m[1] === "intercity-transfers" ? slug.split("-to-") : [slug];
+  return parts.filter((k) => k in CITY);
 }
 
 const home = (l: Locale) => (l === "ar" ? "الرئيسية" : "Home");

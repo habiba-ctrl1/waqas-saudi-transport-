@@ -34,6 +34,7 @@ const city = {
   kaec: l("King Abdullah Economic City", "مدينة الملك عبدالله الاقتصادية"),
   taif: l("Taif", "الطائف"),
   alula: l("AlUla", "العلا"),
+  umluj: l("Umluj", "أملج"),
 };
 
 const airport = {
@@ -82,6 +83,7 @@ export const locationPrefill: Record<string, { pickup: L; dropoff: L }> = {
   [`${C}/hafar-al-batin`]: from(city.hafar),
   [`${C}/al-baha`]: from(city.alBaha),
   [`${C}/king-abdullah-economic-city`]: from(city.kaec),
+  [`${C}/umluj`]: from(city.umluj),
   // Airport pages: arrival pickups.
   [`${A}/jeddah-airport`]: from(airport.jed),
   [`${A}/riyadh-airport`]: from(airport.ruh),

@@ -13,7 +13,8 @@ const MAX = 6;
 
 type Pair = [en: string[], ar: string[]];
 
-const CITY: Record<string, Pair> = {
+/** City names by URL slug; also used for schema areaServed (src/lib/schema.ts). */
+export const CITY: Record<string, Pair> = {
   riyadh: [["Riyadh"], ["الرياض"]],
   jeddah: [["Jeddah"], ["جدة"]],
   makkah: [["Makkah"], ["مكة المكرمة", "مكة"]],
@@ -43,6 +44,10 @@ const CITY: Record<string, Pair> = {
   neom: [["NEOM"], ["نيوم"]],
   duba: [["Duba"], ["ضباء"]],
   umluj: [["Umluj"], ["أملج"]],
+  "khamis-mushait": [["Khamis Mushait"], ["خميس مشيط"]],
+  najran: [["Najran"], ["نجران"]],
+  dhahran: [["Dhahran"], ["الظهران"]],
+  buraidah: [["Buraydah"], ["بريدة"]],
   petra: [["Petra"], ["البتراء"]],
   "dead-sea": [["the Dead Sea", "Dead Sea"], ["البحر الميت"]],
   "wadi-rum": [["Wadi Rum"], ["وادي رم"]],
