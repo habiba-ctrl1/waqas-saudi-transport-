@@ -37,7 +37,8 @@ that qualify (Abha and Jazan airports first).
   `src/app/[locale]/[...slug]/page.tsx` that renders every service, route, airport, city and fleet page.
 - Hosting: Hostinger Node.js app since 13-14 Dec 2026 (Vercel paused the project on 12 Dec). DNS on Cloudflare. Merging
   to `main` publishes the site.
-- Lead path: intent quote forms (`IntentQuoteForm.tsx`, at most 6 fields) and the full enquiry form post to
+- Lead path (since the 15 Dec booking form redesign on `main`): one EN/AR `BookingForm` on every page, with vehicle
+  cards (Sedan, SUV/GMC, Staria, Not sure) and no pickup time; it posts to
   `/api/enquiry`; the lead is stored in Postgres (Drizzle schema `inquiries`) with first-touch attribution (utm, gclid,
   landing page, referring host), a completeness check, and an alert email. WhatsApp links everywhere.
 - CRM: `/admin` with dashboard, inquiries, customers, quotations, receipts, partners and settings. Status flow
@@ -111,9 +112,9 @@ Events are implemented and documented. What is missing is owner-side configurati
 |---|---|---|
 | Server response 1.1-2.1 s on Hostinger (measured from Pakistan, 14 Dec) | GSC-DIAGNOSIS.md | Owner: Cloudflare proxy with HTML caching |
 | 163 URLs never crawled | Search Console | Links (done in PR #1), authority, faster server |
-| PR #1 not merged: 67 links from crawled pages to 38 uncrawled pages, vehicle choice on forms | GitHub | Owner merge |
+| PR #1 not merged: 67 links from crawled pages to 38 uncrawled pages, lead grading | GitHub | Owner merge |
 | No genuine vehicle photos, no OG images on many pages | missing-business-info.md | Owner assets |
-| Build, lint and tests not run in this workspace | npm install needs owner approval | Owner yes |
+| Booking-form leads were emailed as "incomplete" because the form leaves pickup time as TBC by design | `deliver.ts` re-checked without the form's rule | Fixed in PR #1 (16 Dec) |
 
 No broken canonicals, noindex, duplicate titles, redirect chains or hreflang errors were found in the 14 Dec crawl.
 
@@ -171,7 +172,7 @@ Maps on the day, no airline schedules, no invented vehicles or prices).
   (`docs/cross-border/` has the earlier research).
 - **Vehicles:** 5 fleet pages (sedan, GMC Yukon, Suburban, Tahoe, Staria) and 5 luxury pages exist. Keyword data
   (Rampify/DataForSEO, 14 Dec) showed no measurable volume for vehicle-with-driver terms in Saudi Arabia: people search
-  the trip, then pick the car. So the vehicle belongs on the route pages and the form (done in PR #1), not in more
+  the trip, then pick the car. So the vehicle belongs on the route pages and the form (the booking form's vehicle cards), not in more
   vehicle pages. Only the Staria (7 passengers, 10+ bags) has owner-confirmed capacity.
 
 ## 11. Lead quality problems and the fix
@@ -190,7 +191,7 @@ Maps on the day, no airline schedules, no invented vehicles or prices).
 
 | # | Opportunity | Who | Effort | Why |
 |---|---|---|---|---|
-| 1 | Merge PR #1 (links to 38 uncrawled booking pages, vehicle choice on forms) | Owner | Minutes | Biggest crawl lever already built |
+| 1 | Merge PR #1 (links to 38 uncrawled booking pages, lead grading) | Owner | Minutes | Biggest crawl lever already built |
 | 2 | Cloudflare proxy with HTML caching in front of Hostinger | Owner | 1 h | 1-2 s server time slows Google's crawl |
 | 3 | Approve "from" prices for the 15 primary routes and 4 main airports | Owner | 1 h | Competitors show them; filters price-only leads |
 | 4 | Lead grading A/B/C/D in CRM and alert email | Claude | 1 day | Staff answer paying leads first; measures shared-ride share |
@@ -220,8 +221,10 @@ Maps on the day, no airline schedules, no invented vehicles or prices).
   Each passenger enquiry gets a grade line in the CRM record ("Lead grade: C (asks for a shared seat, per-person fare
   or the cheapest ride)"), a GRADE tag in the alert email, and C/D grades show in the email subject. Covered by
   `tests/lead-grade.test.ts` (25 English and Arabic cases, including "child seat" and "hiring a GMC" staying grade A).
-  The grading logic was run in Node against all 25 cases and passed; the full vitest suite, lint and build still need
-  `npm install`, which waits for the owner's yes.
+  Verified 16 Dec after the owner's yes to install packages: 226 tests pass (incl. database tests on a local
+  Postgres), type check and lint clean, `next build` succeeds, and all 134 crawl links (67 x EN/AR) are in the built HTML.
+  Limit: the new booking form has no free-text field, so grade C (shared seat) mostly catches older forms and text typed
+  into the place fields; WhatsApp chats are not graded.
 - **Phase 4:** Abha and Jazan airport pages once the owner confirms a partner covers them.
 - **Phases 5-8:** held until fewer than 50 money URLs remain uncrawled, except fixes to existing pages.
 - **Weekly:** report in `docs/weekly-reports/` once Search Console and GA4 access exist here.
@@ -233,7 +236,6 @@ Maps on the day, no airline schedules, no invented vehicles or prices).
 | Search Console for ridesaudi.com in this workspace | Live keyword and page data | Connect GSC to Rampify for ridesaudi.com, or upgrade Ahrefs to Lite, or forward the inforidesaudi mailbox's Search Console mails |
 | GA4 read access | Key events, conversions by page | Add the workspace's account as Viewer, or share exports |
 | CRM lead export (no names or phones needed) | Lead quality baseline | Export of status, service, pickup, dropoff, source page, notes |
-| Approval to run `npm install` here | Run tests, lint and build before each change | One yes |
 | Prices, seat/bag counts, partner coverage for Abha and Jazan | Pages that convert | Owner facts |
 
 Sources: GACA operations report Feb 2025 (gaca.gov.sa), Wikipedia "List of airports in Saudi Arabia", the competitor home
