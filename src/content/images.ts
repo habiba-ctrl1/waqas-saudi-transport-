@@ -285,6 +285,7 @@ export const pageImages: Record<string, PageImage> = {
   "services/intercity-transfers/madinah-to-hail": images.madinah,
   "services/intercity-transfers/riyadh-to-najran": images.najran,
   "services/intercity-transfers/yanbu-to-alula": images.alulaHegra,
+  "services/intercity-transfers/alula-to-umluj": images.alulaRock,
   "services/airport-transfers/family-airport-transfer": vehicles.staria,
   "services/group-transportation/family-transport": vehicles.staria,
   "services/group-transportation/van-and-minibus": vehicles.staria,
