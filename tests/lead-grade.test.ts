@@ -50,3 +50,23 @@ describe("gradeLead (buying intent A-D)", () => {
     expect(leadGradeLine(grade({}))).toBe("Lead grade: A (complete details for a private vehicle).");
   });
 });
+
+describe("alert email uses the grade and check stored with the inquiry", () => {
+  it("a booking-form lead (pickup time TBC by design) is not called incomplete, and shows grade A", async () => {
+    const { alertContent } = await import("@/lib/deliver");
+    const lead = { ...full, time: "TBC", receivedAt: "2030-01-01T00:00:00Z" };
+    const check = checkLead(lead, { optional: ["time"] });
+    const g = gradeLead(lead, check);
+    const msg = alertContent(lead, undefined, { reference: "RS-3001-0001", check, grade: g });
+    expect(msg.subject).toBe("NEW BOOKING REQUEST – Jeddah Airport to Makkah hotel – RS-3001-0001");
+    expect(msg.html).toContain("GRADE A");
+    expect(msg.text).toContain("Lead grade: A - complete details for a private vehicle");
+  });
+
+  it("puts a low-intent grade in the subject", async () => {
+    const { alertContent } = await import("@/lib/deliver");
+    const lead = { ...full, notes: "price per person, shared taxi", receivedAt: "2030-01-01T00:00:00Z" };
+    const msg = alertContent(lead, undefined, { reference: "RS-3001-0002" });
+    expect(msg.subject).toContain("(grade C: asks for a shared seat, per-person fare or the cheapest ride)");
+  });
+});

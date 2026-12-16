@@ -187,7 +187,7 @@ export const blogPosts: BlogPost[] = [
           {
             h: "When one vehicle is not enough",
             p: [
-              "If your group is larger than one van can carry comfortably, choose 'Other or larger group' in the form and give the full numbers. A larger group may be quoted in more than one vehicle, so you can decide whether that works for you.",
+              "If your group is larger than one van can carry comfortably, choose 'Not sure' in the form and enter the full number of passengers and bags. A larger group may be quoted in more than one vehicle, so you can decide whether that works for you.",
             ],
           },
           {
@@ -206,7 +206,7 @@ export const blogPosts: BlogPost[] = [
             ["Family of five with suitcases", "GMC Yukon or Hyundai Staria; a sedan is usually too tight"],
             ["Umrah family with elderly relatives and Zamzam water", "GMC Yukon or Hyundai Staria, sized for the return leg"],
             ["Up to 7 passengers with 10 or more bags", "Hyundai Staria"],
-            ["More than 7 passengers", "More than one vehicle; choose 'Other or larger group'"],
+            ["More than 7 passengers", "More than one vehicle; choose 'Not sure' and enter the full numbers"],
           ],
         },
         faqs: [
@@ -214,7 +214,7 @@ export const blogPosts: BlogPost[] = [
           { q: "Which vehicle is best for an Umrah family?", a: "Usually a GMC Yukon or a Hyundai Staria, chosen for the leg with the most luggage, which is often the return to the airport." },
           { q: "Can I request a specific model?", a: "You can state a preference. The vehicle category and availability for your date are confirmed in the quotation." },
           { q: "Can I request a child seat or room for a wheelchair?", a: "Yes, ask in the enquiry. Whether it can be provided is confirmed in the quotation." },
-          { q: "What if our group does not fit in one vehicle?", a: "Choose 'Other or larger group' and give the numbers. The quotation may offer more than one vehicle." },
+          { q: "What if our group does not fit in one vehicle?", a: "Choose 'Not sure' and enter the full numbers. The quotation may offer more than one vehicle." },
         ],
       },
       ar: {
@@ -258,7 +258,7 @@ export const blogPosts: BlogPost[] = [
           {
             h: "حين لا تكفي سيارة واحدة",
             p: [
-              "إن كانت مجموعتك أكبر مما تتسع له سيارة فان واحدة براحة، فاختر «أخرى أو مجموعة أكبر» في النموذج واذكر الأعداد كاملة. فقد تُسعَّر المجموعة الكبيرة بأكثر من سيارة، فتقرر إن كان ذلك يناسبك.",
+              "إن كانت مجموعتك أكبر مما تتسع له سيارة فان واحدة براحة، فاختر «غير متأكد» في النموذج وأدخل العدد الكامل للركاب والحقائب. فقد تُسعَّر المجموعة الكبيرة بأكثر من سيارة، فتقرر إن كان ذلك يناسبك.",
             ],
           },
           {
@@ -277,7 +277,7 @@ export const blogPosts: BlogPost[] = [
             ["عائلة من خمسة أفراد مع حقائب", "جمس يوكن أو هيونداي ستاريا؛ السيدان ضيقة عادةً"],
             ["عائلة معتمرة مع كبار سن وماء زمزم", "جمس يوكن أو هيونداي ستاريا، بحسب حقائب طريق العودة"],
             ["حتى 7 ركاب مع 10 حقائب أو أكثر", "هيونداي ستاريا"],
-            ["أكثر من 7 ركاب", "أكثر من سيارة؛ اختر «أخرى أو مجموعة أكبر»"],
+            ["أكثر من 7 ركاب", "أكثر من سيارة؛ اختر «غير متأكد» وأدخل الأعداد كاملة"],
           ],
         },
         faqs: [
@@ -285,7 +285,7 @@ export const blogPosts: BlogPost[] = [
           { q: "ما أنسب سيارة لعائلة معتمرة؟", a: "غالبًا جمس يوكن أو هيونداي ستاريا، تُختار على المرحلة التي فيها أكثر الحقائب، وهي غالبًا العودة إلى المطار." },
           { q: "هل يمكنني طلب طراز محدد؟", a: "يمكنك ذكر تفضيلك، وتُؤكَّد فئة السيارة وإتاحتها لتاريخك في عرض السعر." },
           { q: "هل يمكنني طلب مقعد أطفال أو مكان لكرسي متحرك؟", a: "نعم، اطلب ذلك في الطلب، ويُؤكَّد ما يمكن توفيره في عرض السعر." },
-          { q: "ماذا لو لم تتسع مجموعتنا لسيارة واحدة؟", a: "اختر «أخرى أو مجموعة أكبر» واذكر الأعداد، وقد يقترح عرض السعر أكثر من سيارة." },
+          { q: "ماذا لو لم تتسع مجموعتنا لسيارة واحدة؟", a: "اختر «غير متأكد» وأدخل الأعداد كاملة، وقد يقترح عرض السعر أكثر من سيارة." },
         ],
       },
     },

@@ -1,5 +1,5 @@
 import { extrasSummary, type EnquiryInput } from "./enquiry";
-import { checkLead, gradeLead, leadCheckLine, type LeadGradeResult } from "./lead-quality";
+import { checkLead, gradeLead, leadCheckLine, type LeadCheck, type LeadGradeResult } from "./lead-quality";
 import { smtpTransport } from "@/server/email/send";
 import { SITE_URL } from "./site";
 
@@ -54,7 +54,11 @@ export function logUndelivered(lead: Lead | Record<string, unknown>) {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Known after the database write: the reference, and whether this customer has enquired before. */
-export type AlertMeta = { reference?: string; returning?: boolean; inquiryId?: string };
+export type AlertMeta = {
+  reference?: string; returning?: boolean; inquiryId?: string;
+  /** The completeness check and intent grade the API stored with the inquiry, so the email says the same as the CRM row. */
+  check?: LeadCheck; grade?: LeadGradeResult;
+};
 
 const KSA = (iso: string) => {
   const d = new Date(iso);
@@ -62,9 +66,9 @@ const KSA = (iso: string) => {
 };
 
 export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}) {
-  const check = label ?? checkLead(lead);
+  const check = label ?? meta.check ?? checkLead(lead);
   // Passenger leads only: heavy-transport leads bring their own label and are not graded here.
-  const grade: LeadGradeResult | undefined = label ? undefined : gradeLead(lead, checkLead(lead));
+  const grade: LeadGradeResult | undefined = label ? undefined : meta.grade ?? gradeLead(lead, meta.check ?? checkLead(lead));
   const ref = meta.reference || "NOT STORED (database unavailable)";
   const bags = [lead.luggage ? `${lead.luggage} large` : "", lead.smallBags ? `${lead.smallBags} small` : ""].filter(Boolean).join(", ");
   const sections: [string, [string, string][]][] = [
@@ -98,7 +102,7 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
       ["Reference", ref],
       ["Submitted", KSA(lead.receivedAt)],
       ["Lead grade", grade ? `${grade.grade} - ${grade.reason}` : ""],
-      ["Lead check", label ? label.line : leadCheckLine(checkLead(lead)).replace("Lead check: ", "")],
+      ["Lead check", label ? label.line : leadCheckLine(meta.check ?? checkLead(lead)).replace("Lead check: ", "")],
       ["Sent from page", lead.source],
       ["Came from", Object.entries(lead.attribution ?? {}).map(([k, v]) => `${k}=${v}`).join(", ")],
     ]],

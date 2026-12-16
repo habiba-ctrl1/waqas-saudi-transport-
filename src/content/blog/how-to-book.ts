@@ -45,16 +45,15 @@ export const howToBookPost: BlogPost = {
         {
           h: "Step 1: send the enquiry",
           p: [
-            "You can enquire through the form on any page or by WhatsApp. The form asks for the details below, and each one changes the quotation, so fill in what you know and use the notes box for the rest. When you send it you see a reference number. An enquiry is not a reservation: nothing is booked at this stage.",
+            "You can enquire through the form on any page or by WhatsApp. The form asks for the details below, and each one changes the quotation. Pickup times, flight numbers and anything else are confirmed with you on WhatsApp. When you send it you see a reference number. An enquiry is not a reservation: nothing is booked at this stage.",
           ],
           list: [
-            "Service: airport transfer, intercity transfer, Umrah transport, hourly chauffeur or another option",
             "Pickup and drop-off locations",
-            "Date and time, and whether it is one way or a return, with the return date and time",
+            "Travel date, and whether it is one way or a return, with the return date",
             "Passengers and pieces of luggage",
-            "Vehicle preference: sedan, GMC Yukon, Hyundai Staria, or ask for a recommendation",
-            "Flight number for airport journeys",
-            "Anything else in the notes: child seats, mobility needs, a language preference, a stop on the way",
+            "Vehicle preference: sedan, SUV / GMC, Hyundai Staria, or ask for a recommendation",
+            "Your name and WhatsApp number",
+            "On WhatsApp afterwards: pickup time, flight number for airport journeys, child seats, mobility needs or a stop on the way",
           ],
         },
         {
@@ -123,7 +122,7 @@ export const howToBookPost: BlogPost = {
         { q: "How early should I book?", a: "As early as you can, and earlier still for busy periods such as Ramadan and the Hajj season. Availability for your date is confirmed in the quotation." },
         { q: "Are prices published?", a: "No. Each journey is quoted individually, because the price depends on the route, date, time and vehicle." },
         { q: "How do I pay, and can I cancel?", a: "Payment is by payment link, STC Pay or cash. You can cancel at least 24 hours before pickup." },
-        { q: "Can I book a return journey at the same time?", a: "Yes. Choose a return trip in the form and add the return date and pickup time." },
+        { q: "Can I book a return journey at the same time?", a: "Yes. Choose a return trip in the form and add the return date. The pickup times for both legs are confirmed on WhatsApp." },
       ],
     },
     ar: {
@@ -145,16 +144,15 @@ export const howToBookPost: BlogPost = {
         {
           h: "الخطوة الأولى: أرسل الطلب",
           p: [
-            "يمكنك الطلب عبر النموذج في أي صفحة أو عبر واتساب. ويطلب النموذج التفاصيل التالية، وكل واحدة منها تغيّر عرض السعر، فاملأ ما تعرفه واكتب الباقي في خانة الملاحظات. وعند الإرسال يظهر لك رقم مرجعي. والطلب ليس حجزًا، فلا يُحجز شيء في هذه المرحلة.",
+            "يمكنك الطلب عبر النموذج في أي صفحة أو عبر واتساب. ويطلب النموذج التفاصيل التالية، وكل واحدة منها تغيّر عرض السعر، أما وقت الاستلام ورقم الرحلة الجوية وأي تفاصيل أخرى فنؤكدها معك على واتساب. وعند الإرسال يظهر لك رقم مرجعي. والطلب ليس حجزًا، فلا يُحجز شيء في هذه المرحلة.",
           ],
           list: [
-            "نوع الخدمة: توصيل من المطار أو بين المدن أو للعمرة أو سائق بالساعة أو غير ذلك",
             "موقع الاستلام وموقع الوصول",
-            "التاريخ والوقت، وهل الرحلة ذهاب فقط أم ذهاب وعودة مع تاريخ العودة ووقتها",
+            "تاريخ السفر، وهل الرحلة ذهاب فقط أم ذهاب وعودة مع تاريخ العودة",
             "عدد الركاب وعدد الحقائب",
-            "السيارة المفضلة: سيدان أو جمس يوكن أو هيونداي ستاريا، أو اطلب أن نقترح لك",
-            "رقم الرحلة الجوية في مشاوير المطار",
-            "أي شيء آخر في الملاحظات: مقاعد أطفال، أو احتياجات حركة، أو لغة السائق، أو توقف في الطريق",
+            "السيارة المفضلة: سيدان أو SUV / جمس أو هيونداي ستاريا، أو اطلب أن نقترح لك",
+            "اسمك ورقم واتساب",
+            "لاحقًا على واتساب: وقت الاستلام، ورقم الرحلة الجوية في مشاوير المطار، ومقاعد الأطفال، واحتياجات الحركة، أو أي توقف في الطريق",
           ],
         },
         {
@@ -223,7 +221,7 @@ export const howToBookPost: BlogPost = {
         { q: "متى ينبغي أن أحجز؟", a: "في أبكر وقت ممكن، وأبكر من ذلك في المواسم المزدحمة مثل رمضان وموسم الحج. وتُؤكَّد الإتاحة لتاريخك في عرض السعر." },
         { q: "هل الأسعار منشورة؟", a: "لا. تُسعَّر كل رحلة على حدة لأن السعر يعتمد على المسار والتاريخ والوقت والسيارة." },
         { q: "كيف أدفع، وهل يمكنني الإلغاء؟", a: "الدفع عبر رابط الدفع أو STC Pay أو نقدًا، ويمكنك الإلغاء قبل موعد الاستلام بـ24 ساعة على الأقل." },
-        { q: "هل يمكنني حجز رحلة العودة في الوقت نفسه؟", a: "نعم. اختر رحلة ذهاب وعودة في النموذج وأضف تاريخ العودة ووقت الاستلام." },
+        { q: "هل يمكنني حجز رحلة العودة في الوقت نفسه؟", a: "نعم. اختر رحلة ذهاب وعودة في النموذج وأضف تاريخ العودة، ونؤكد معك وقت الاستلام للرحلتين على واتساب." },
       ],
     },
   },

@@ -194,15 +194,15 @@
       },
       "airport": {
         "q": "Can I arrange an airport transfer in advance?",
-        "a": "Yes. Airport transfers are requested in advance through the quote request. Select Airport Transfer and add your journey details."
+        "a": "Yes. Airport transfers are requested in advance through the quote request form. Enter the airport and your destination, your travel date, passengers and luggage, and we confirm the rest with you on WhatsApp."
       },
       "intercity": {
         "q": "Can I request an intercity journey?",
-        "a": "Yes. Choose Intercity Transfer, enter your pickup and drop-off locations and your travel date, and we will confirm whether the journey can be arranged."
+        "a": "Yes. Enter your pickup and drop-off locations and your travel date in the quote request form, and we will confirm whether the journey can be arranged."
       },
       "flight": {
         "q": "How do I provide flight details?",
-        "a": "When you select an airport transfer, a flight number field appears in the quote request. Add it there."
+        "a": "After you send the quote request, we ask for your flight number on WhatsApp when we confirm the airport pickup. You can also send it to us there yourself."
       },
       "confirm": {
         "q": "How is my booking confirmed?",
@@ -716,7 +716,6 @@
         "to": "To",
         "date": "Travel date",
         "passengers": "Passengers",
-        "vehicle": "Vehicle (optional)",
         "phone": "WhatsApp number"
       },
       "chauffeur": {
@@ -724,7 +723,6 @@
         "date": "Date",
         "duration": "Duration",
         "passengers": "Passengers",
-        "vehicle": "Vehicle (optional)",
         "phone": "WhatsApp number"
       },
       "corporate": {
@@ -747,7 +745,6 @@
         "to": "Destination",
         "date": "Arrival date",
         "passengers": "Number of pilgrims",
-        "vehicle": "Vehicle (optional)",
         "phone": "WhatsApp number"
       }
     },
@@ -790,12 +787,6 @@
       "chauffeur": "Chauffeur",
       "events": "Events"
     },
-    "vehicle": {
-      "sedan": "Sedan",
-      "suv": "SUV (GMC Yukon class)",
-      "van": "Van (Hyundai Staria)",
-      "vip": "VIP / luxury"
-    },
     "cta": {
       "airport": "Get Instant Quote",
       "route": "Request Quote",
@@ -835,8 +826,7 @@
       "chauffeur": "I would like to check availability for a chauffeur from {from} on {date} for {duration}, {passengers} passengers.",
       "corporate": "I would like a business quote for {company}. Contact: {contact}. Service: {serviceType}, {passengers} passengers.",
       "event": "I would like a quote for transport for {eventName} at {venue} on {date} for {guests} guests.",
-      "umrah": "I would like a quote for a Hajj or Umrah transfer from {from} to {to}, arriving {date}, for {passengers} pilgrims.",
-      "vehicle": "Preferred vehicle: {vehicle}."
+      "umrah": "I would like a quote for a Hajj or Umrah transfer from {from} to {to}, arriving {date}, for {passengers} pilgrims."
     }
   },
   "quickQuote": {
@@ -896,5 +886,124 @@
     "vettingTitle": "How transport partners are checked",
     "reviewsTitle": "Customer reviews",
     "reviewsLink": "Read reviews from customers"
+  },
+  "booking": {
+    "title": "Request your private transfer quote",
+    "titleCompact": "Get your free quote",
+    "lead": "Takes under a minute. No payment needed to ask for a quote.",
+    "sections": {
+      "route": "Your journey",
+      "trip": "Trip details",
+      "vehicle": "Choose a vehicle",
+      "contact": "Your details"
+    },
+    "fields": {
+      "pickup": "Pickup location",
+      "pickupPlaceholder": "e.g. Jeddah Airport (JED)",
+      "dropoff": "Destination",
+      "dropoffPlaceholder": "e.g. Makkah hotel",
+      "dropoffItinerary": "Destination or itinerary",
+      "dropoffItineraryPlaceholder": "e.g. Riyadh city meetings",
+      "swap": "Swap pickup and destination",
+      "tripType": "Trip type",
+      "oneWay": "One Way",
+      "roundTrip": "Round Trip",
+      "date": "Travel date",
+      "returnDate": "Return date",
+      "datePlaceholder": "Select a date",
+      "passengers": "Passengers",
+      "luggage": "Luggage",
+      "luggageHint": "Large suitcases",
+      "less": "Fewer {label}",
+      "more": "More {label}",
+      "duration": "How long do you need the car?",
+      "durationOptions": {
+        "2": "2 hours",
+        "4": "4 hours",
+        "6": "6 hours",
+        "8": "8 hours",
+        "10": "10 hours",
+        "12": "12 hours",
+        "full_day": "Full day",
+        "multi_day": "Several days"
+      },
+      "vehicle": "Vehicle",
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "phone": "WhatsApp number",
+      "phonePlaceholder": "+966 5X XXX XXXX",
+      "phoneHint": "We send your quote to this number on WhatsApp."
+    },
+    "vehicles": {
+      "sedan": {
+        "name": "Sedan",
+        "sub": "Individuals and couples"
+      },
+      "suv": {
+        "name": "SUV / GMC",
+        "sub": "Families, extra comfort"
+      },
+      "staria": {
+        "name": "Staria",
+        "sub": "Up to 7 passengers"
+      },
+      "not_sure": {
+        "name": "Not sure",
+        "sub": "We will recommend"
+      }
+    },
+    "calendar": {
+      "open": "Open calendar",
+      "prev": "Previous month",
+      "next": "Next month",
+      "close": "Close",
+      "today": "Today",
+      "selected": "Selected"
+    },
+    "errors": {
+      "summary": "Please check the highlighted fields.",
+      "required": "This field is required.",
+      "pastDate": "Please choose today or a future date.",
+      "badDate": "Please choose a valid date.",
+      "returnBefore": "The return date must be on or after the travel date.",
+      "phone": "Enter a valid WhatsApp number, e.g. +966 5X XXX XXXX",
+      "name": "Please enter your name.",
+      "range": "Please enter a number between {min} and {max}.",
+      "same": "Pickup and destination cannot be the same."
+    },
+    "submit": "Request my quote",
+    "sending": "Sending your request…",
+    "trust": {
+      "free": "Free quote, no payment now",
+      "reply": "Reply within 15 minutes on WhatsApp (8am–12am KSA)",
+      "private": "Private car with a driver, never shared"
+    },
+    "privacy": "By sending, you agree to our <privacy>Privacy Policy</privacy>. This is a quote request, not a confirmed booking.",
+    "success": {
+      "title": "Request received",
+      "text": "Thank you, {name}. Our team will message you on WhatsApp with availability and your quotation.",
+      "reference": "Reference: {ref}",
+      "summary": "Your request",
+      "whatsapp": "Send details on WhatsApp",
+      "whatsappHint": "Optional: tap to send these details to us now for a faster reply.",
+      "again": "Request another quote",
+      "close": "Close"
+    },
+    "status": {
+      "failed": "We could not send your request online. Your details are still in the form: send them on WhatsApp instead, or try again.",
+      "rateLimited": "Too many attempts in a short time. Send your request on WhatsApp instead.",
+      "notConfigured": "Online requests are not available right now. Send the same details on WhatsApp instead.",
+      "offline": "You appear to be offline. Check your connection, or send your request on WhatsApp."
+    },
+    "sendOnWhatsApp": "Send on WhatsApp",
+    "summaryRow": {
+      "route": "Route",
+      "date": "Travel date",
+      "return": "Return",
+      "people": "Passengers / luggage",
+      "vehicle": "Vehicle",
+      "trip": "Trip type",
+      "duration": "Duration"
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { formServiceKeys } from "./site";
 import { DURATIONS, emptyEnquiry, sanitizeAttribution, type EnquiryInput } from "./enquiry";
-import { INTENT_SERVICE, VEHICLE_OPTIONS, VEHICLE_VALUE, isIntent, pickIntentValues, type Intent, type IntentValues } from "./quote-intents";
+import { INTENT_SERVICE, isIntent, pickIntentValues, type Intent, type IntentValues } from "./quote-intents";
 
 /**
  * Three-field quick quote (route, date, WhatsApp number) shown above the fold.
@@ -98,17 +98,6 @@ const DURATION_TEXT: Record<string, string> = { "4": "4 hours", "8": "8 hours", 
 
 /** Plain-English summary for staff (CRM notes). Customer-facing text is built in the browser, in the visitor's language. */
 function staffMessage(intent: Intent, f: IntentValues): string {
-  const base = staffBase(intent, f);
-  const car = vehicleValue(f);
-  return car ? `${base} Preferred vehicle: ${car}.` : base;
-}
-
-/** The chip key (sedan, suv, van, vip) as the CRM's fleet category value; "" when none was picked. */
-function vehicleValue(f: IntentValues): string {
-  return f.vehicle && (VEHICLE_OPTIONS as readonly string[]).includes(f.vehicle) ? VEHICLE_VALUE[f.vehicle as keyof typeof VEHICLE_VALUE] : "";
-}
-
-function staffBase(intent: Intent, f: IntentValues): string {
   const v = (s?: string) => s || "-";
   switch (intent) {
     case "airport": return `Airport transfer from ${v(f.from)} to ${v(f.to)} on ${v(f.date)} at ${v(f.time)} for ${v(f.passengers)} passengers.`;
@@ -131,7 +120,6 @@ function intentToEnquiry(intent: Intent, f: IntentValues, q: QuickInput): Enquir
     date: f.date || q.date,
     time: f.time || QUICK_TBC,
     passengers: f.passengers || f.guests || "",
-    vehicle: vehicleValue(f),
     hours: q.service === "chauffeur" || q.service === "hourly" || q.service === "event" ? hours : "",
     company: intent === "corporate" ? f.company ?? "" : "",
     name: f.contact || "Quick quote (WhatsApp)",

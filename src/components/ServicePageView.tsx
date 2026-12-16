@@ -23,8 +23,7 @@ import { pagePrefill } from "@/content/location-prefill";
 import { heavyGroup } from "@/lib/heavy-quote";
 import { HeavyPromise, HeavyQuoteSection, HeavySteps, HeavyWhatsApp } from "./HeavyQuoteSection";
 import { HeavyQuickForm } from "./HeavyQuickForm";
-import { IntentQuoteForm } from "./quote/IntentQuoteForm";
-import { intentForPage } from "@/lib/quote-intents";
+import { BookingForm } from "./booking/BookingForm";
 import { PriceFrom } from "./PriceFrom";
 import { VehicleRoutes } from "./VehicleRoutes";
 import { vehicleRoutes } from "@/content/vehicle-pages";
@@ -157,7 +156,7 @@ export async function ServicePageView({ page, locale }: { page: ServicePage; loc
                 <HeavyQuickForm locale={locale} service={page.heavyService} pickup={prefill?.pickup} />
               </NextIntlClientProvider>
             )}
-            {!heavy && <IntentQuoteForm locale={locale} intent={intentForPage(page.path, page.service)} service={page.service} prefill={prefill ? { from: prefill.pickup, to: prefill.dropoff } : undefined} />}
+            {!heavy && <BookingForm locale={locale} variant="compact" formId="quick-quote" service={page.service} prefill={prefill} vehicle={vehicleRoutes[page.path]?.formValue} />}
           </div>
         </section>
 

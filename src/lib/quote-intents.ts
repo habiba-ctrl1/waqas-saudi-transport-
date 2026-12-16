@@ -5,39 +5,28 @@ import { validPhone } from "./enquiry";
  * Shared by the browser (instant validation, message preview) and the server (authority, CRM mapping).
  *
  *   airport    pickup, drop-off, date, time, passengers, WhatsApp
- *   route      from, to, date, passengers, vehicle (optional), WhatsApp   (city-to-city and cross-border; from/to pre-filled on route pages)
- *   chauffeur  pickup, date, duration, passengers, vehicle (optional), WhatsApp
+ *   route      from, to, date, passengers, WhatsApp          (city-to-city and cross-border; from/to pre-filled on route pages)
+ *   chauffeur  pickup, date, duration, passengers, WhatsApp
  *   corporate  company, contact name, service type, passengers, email (optional), WhatsApp
  *   event      event name, venue, date, guests, WhatsApp
- *   umrah      pickup city, destination, arrival date, pilgrims, vehicle (optional), WhatsApp
- *
- * Vehicle (2026-12-14): an optional one-tap choice of vehicle class, so the team can see who wants a GMC Yukon-class SUV
- * or a VIP car before replying and quote that vehicle first. It is never required, and the airport form keeps its 6 fields.
- * The classes are the owner-confirmed fleet categories in content/fleet.ts (no new vehicle is claimed).
+ *   umrah      pickup city, destination, arrival date, pilgrims, WhatsApp
  */
 export const INTENTS = ["airport", "route", "chauffeur", "corporate", "event", "umrah"] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export type FieldKey =
   | "from" | "to" | "date" | "time" | "passengers" | "duration"
-  | "company" | "contact" | "serviceType" | "email" | "eventName" | "venue" | "guests" | "phone" | "vehicle";
+  | "company" | "contact" | "serviceType" | "email" | "eventName" | "venue" | "guests" | "phone";
 
 export type FieldKind = "text" | "date" | "time" | "count" | "chips" | "email" | "tel";
 export type FieldDef = { key: FieldKey; kind: FieldKind; required: boolean; options?: readonly string[] };
 
 export const DURATION_OPTIONS = ["4", "8", "full_day", "multi_day"] as const;
 export const SERVICE_TYPE_OPTIONS = ["airport", "intercity", "chauffeur", "events"] as const;
-export const VEHICLE_OPTIONS = ["sedan", "suv", "van", "vip"] as const;
-
-/** CRM vehicle preference for each chip: the fleet category `value` strings from content/fleet.ts, so the CRM and GA4 vehicle key read them as before. */
-export const VEHICLE_VALUE: Record<(typeof VEHICLE_OPTIONS)[number], string> = {
-  sedan: "Sedan", suv: "GMC Yukon", van: "Hyundai Staria", vip: "Luxury SUV / VIP",
-};
 
 const phone: FieldDef = { key: "phone", kind: "tel", required: true };
 const date: FieldDef = { key: "date", kind: "date", required: true };
 const pax: FieldDef = { key: "passengers", kind: "count", required: true };
-const vehicle: FieldDef = { key: "vehicle", kind: "chips", required: false, options: VEHICLE_OPTIONS };
 
 export const INTENT_FIELDS: Record<Intent, readonly FieldDef[]> = {
   airport: [
@@ -48,8 +37,8 @@ export const INTENT_FIELDS: Record<Intent, readonly FieldDef[]> = {
     pax,
     phone,
   ],
-  route: [{ key: "from", kind: "text", required: true }, { key: "to", kind: "text", required: true }, date, pax, vehicle, phone],
-  chauffeur: [{ key: "from", kind: "text", required: true }, date, { key: "duration", kind: "chips", required: true, options: DURATION_OPTIONS }, pax, vehicle, phone],
+  route: [{ key: "from", kind: "text", required: true }, { key: "to", kind: "text", required: true }, date, pax, phone],
+  chauffeur: [{ key: "from", kind: "text", required: true }, date, { key: "duration", kind: "chips", required: true, options: DURATION_OPTIONS }, pax, phone],
   corporate: [
     { key: "company", kind: "text", required: true },
     { key: "contact", kind: "text", required: true },
@@ -59,7 +48,7 @@ export const INTENT_FIELDS: Record<Intent, readonly FieldDef[]> = {
     phone,
   ],
   event: [{ key: "eventName", kind: "text", required: true }, { key: "venue", kind: "text", required: true }, date, { key: "guests", kind: "count", required: true }, phone],
-  umrah: [{ key: "from", kind: "text", required: true }, { key: "to", kind: "text", required: true }, date, pax, vehicle, phone],
+  umrah: [{ key: "from", kind: "text", required: true }, { key: "to", kind: "text", required: true }, date, pax, phone],
 };
 
 /** Service key stored in the CRM for each intent (the page can refine "route" to "crossborder"). */
@@ -74,7 +63,7 @@ export type IntentErrorCode = "required" | "phone" | "date" | "number" | "email"
 export type IntentErrors = Partial<Record<FieldKey, IntentErrorCode>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const MAX_LEN: Partial<Record<FieldKey, number>> = { phone: 20, date: 10, time: 5, passengers: 3, guests: 4, duration: 10, serviceType: 12, vehicle: 10 };
+const MAX_LEN: Partial<Record<FieldKey, number>> = { phone: 20, date: 10, time: 5, passengers: 3, guests: 4, duration: 10, serviceType: 12 };
 export const maxLen = (k: FieldKey) => MAX_LEN[k] ?? 160;
 
 export function validateField(def: FieldDef, raw: string | undefined, today = new Date()): IntentErrorCode | undefined {
@@ -116,14 +105,13 @@ export function pickIntentValues(intent: Intent, raw: unknown): IntentValues {
 }
 
 /** Pre-written WhatsApp / CRM message per intent. `t` is the translator for the `qf.message` namespace. */
-export function buildMessage(intent: Intent, v: IntentValues, t: (key: string, values: Record<string, string>) => string, durationLabel?: string, typeLabel?: string, vehicleLabel?: string): string {
+export function buildMessage(intent: Intent, v: IntentValues, t: (key: string, values: Record<string, string>) => string, durationLabel?: string, typeLabel?: string): string {
   const x = (s: string | undefined) => (s && s.trim() ? s.trim() : "-");
-  const base = t(intent, {
+  return t(intent, {
     from: x(v.from), to: x(v.to), date: x(v.date), time: x(v.time), passengers: x(v.passengers), guests: x(v.guests),
     duration: x(durationLabel ?? v.duration), company: x(v.company), contact: x(v.contact), serviceType: x(typeLabel ?? v.serviceType),
     eventName: x(v.eventName), venue: x(v.venue),
   });
-  return vehicleLabel ? `${base} ${t("vehicle", { vehicle: vehicleLabel })}` : base;
 }
 
 /** Which form a page gets, from its content path and service key. */

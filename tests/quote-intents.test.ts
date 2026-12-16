@@ -18,11 +18,11 @@ describe("intent quote forms", () => {
   it("field sets match the brief", () => {
     const keys = (i: (typeof INTENTS)[number]) => INTENT_FIELDS[i].map((f) => f.key);
     expect(keys("airport")).toEqual(["from", "to", "date", "time", "passengers", "phone"]);
-    expect(keys("route")).toEqual(["from", "to", "date", "passengers", "vehicle", "phone"]);
-    expect(keys("chauffeur")).toEqual(["from", "date", "duration", "passengers", "vehicle", "phone"]);
+    expect(keys("route")).toEqual(["from", "to", "date", "passengers", "phone"]);
+    expect(keys("chauffeur")).toEqual(["from", "date", "duration", "passengers", "phone"]);
     expect(keys("corporate")).toEqual(["company", "contact", "serviceType", "passengers", "email", "phone"]);
     expect(keys("event")).toEqual(["eventName", "venue", "date", "guests", "phone"]);
-    expect(keys("umrah")).toEqual(["from", "to", "date", "passengers", "vehicle", "phone"]);
+    expect(keys("umrah")).toEqual(["from", "to", "date", "passengers", "phone"]);
   });
 
   it("validates required fields, phone, date and numbers", () => {
@@ -32,21 +32,6 @@ describe("intent quote forms", () => {
     expect(validateIntent("route", { ...ok, phone: "123" }, today).phone).toBe("phone");
     expect(validateIntent("route", { ...ok, date: "2026-11-01" }, today).date).toBe("date");
     expect(validateIntent("route", { ...ok, passengers: "0" }, today).passengers).toBe("number");
-  });
-
-  it("vehicle is optional, limited to the fleet classes and stored as the CRM vehicle preference", () => {
-    const ok = { from: "Riyadh", to: "Dammam", date: "2026-12-20", passengers: "3", phone };
-    expect(validateIntent("route", ok, today)).toEqual({});
-    expect(validateIntent("route", { ...ok, vehicle: "suv" }, today)).toEqual({});
-    expect(validateIntent("route", { ...ok, vehicle: "limo" }, today).vehicle).toBe("required");
-    const q = sanitizeQuick({ quick: true, intent: "route", fields: { ...ok, vehicle: "suv" }, locale: "en", startedAt: 1 });
-    expect(q).not.toBeNull();
-    const e = quickToEnquiry(q!);
-    expect(e.vehicle).toBe("GMC Yukon");
-    expect(e.notes).toContain("Preferred vehicle: GMC Yukon.");
-    const none = quickToEnquiry(sanitizeQuick({ quick: true, intent: "route", fields: ok, locale: "en", startedAt: 1 })!);
-    expect(none.vehicle).toBe("");
-    expect(none.notes).not.toContain("Preferred vehicle");
   });
 
   it("corporate email is optional but must be valid when typed", () => {

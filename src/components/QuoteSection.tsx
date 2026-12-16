@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
-import { EnquiryForm } from "./EnquiryForm";
+import { BookingForm } from "./booking/BookingForm";
 import { ContactRow } from "./ContactCta";
 
 /** Doubles as the final CTA: "Plan your journey with RideSaudi" + the quote request. */
@@ -28,7 +28,7 @@ export async function QuoteSection({ locale, defaultService, topic, prefill, veh
           </div>
         </div>
         {/* Rendered on the server too (no Suspense / search params), so the form is in the HTML before JS loads. */}
-        <EnquiryForm locale={locale} defaultService={defaultService} prefill={prefill} vehicle={vehicle} />
+        <BookingForm locale={locale} service={defaultService} prefill={prefill} vehicle={vehicle} />
       </div>
     </section>
   );

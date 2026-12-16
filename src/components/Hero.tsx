@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { IntentQuoteForm } from "./quote/IntentQuoteForm";
+import { BookingForm } from "./booking/BookingForm";
 import { ContactRow } from "./ContactCta";
 
 export async function Hero({ locale }: { locale: string }) {
@@ -21,7 +21,7 @@ export async function Hero({ locale }: { locale: string }) {
           </div>
           <ContactRow locale={locale} kinds={["whatsapp"]} className="hero__contact" />
         </div>
-        <IntentQuoteForm locale={locale} intent="route" tabs={["airport", "route", "chauffeur"]} />
+        <BookingForm locale={locale} variant="compact" formId="quick-quote" />
       </div>
     </section>
   );
