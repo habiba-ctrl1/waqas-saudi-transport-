@@ -89,8 +89,6 @@ for (const p of pages) if (jeddahBacklinks[p.path]) p.related.push(...jeddahBack
 for (const p of pages) if (locationBacklinks[p.path]) p.related.push(...locationBacklinks[p.path]);
 
 applyLinkBoosts(pages);
-// Links from already-crawled pages to booking pages Google has not fetched yet (crawl-links-2026-12-14.ts).
-applyCrawlLinks(pages);
 
 // Consolidated pages (./consolidated.ts): drop them and point every link at their destination.
 for (let i = pages.length - 1; i >= 0; i--) if (consolidated[pages[i].path]) pages.splice(i, 1);
@@ -152,6 +150,9 @@ for (const [vehicle, v] of Object.entries(vehicleRoutes))
     if (!page) throw new Error(`vehicleRoutes: unknown route ${r.path}`);
     if (!page.related.includes(vehicle)) page.related.push(vehicle);
   }
+// Links from already-crawled pages to booking pages Google has not fetched yet (crawl-links-2026-12-14.ts).
+// Runs after every page has been added, so sources and targets added by later passes are known.
+applyCrawlLinks(pages);
 
 /**
  * SEO-RULES.md: no FAQ may appear verbatim on two pages. Generic questions that several pages
