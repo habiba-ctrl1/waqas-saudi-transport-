@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 import { createInquiry } from "@/server/services/inquiry";
 import { allow } from "@/server/services/ratelimit";
 import { errorDetail } from "@/lib/error-detail";
-import { checkLead, leadCheckLine } from "@/lib/lead-quality";
+import { checkLead, gradeLead, leadCheckLine, leadGradeLine } from "@/lib/lead-quality";
 import { quickToEnquiry, sanitizeQuick, validateQuick } from "@/lib/quick-quote";
 import { validateIntent, type IntentErrors } from "@/lib/quote-intents";
 import { bookingToEnquiry, buildBookingMessage, normalizePhone, sanitizeBooking, validateBooking, type BookingInput } from "@/lib/booking";
@@ -71,6 +71,8 @@ export async function POST(request: Request) {
   // Completeness of the details, never a claim that the lead is qualified (that is a staff decision in the CRM).
   // The booking form does not ask for a pickup time (owner decision): staff still see "Ask for: pickup time", but it does not make the lead incomplete.
   const check = checkLead(payload, booking ? { optional: ["time"] } : undefined);
+  // Buying-intent grade A-D: a first sort for staff (shared-seat or job requests flagged), never the CRM status itself.
+  const grade = gradeLead(payload, check);
 
   const dbConfigured = !!process.env.DATABASE_URL;
   let reference: string | undefined;
@@ -100,7 +102,7 @@ export async function POST(request: Request) {
         childSeats: Number(payload.childSeats) || 0,
         vehiclePref: payload.vehicle || undefined, flightNo: payload.flight || undefined,
         customerNotes: payload.notes || undefined, locale: payload.locale, sourcePage: payload.source,
-        specialRequirements: [leadCheckLine(check), extrasSummary(payload)].filter(Boolean).join("\n"), attribution: payload.attribution,
+        specialRequirements: [leadGradeLine(grade), leadCheckLine(check), extrasSummary(payload)].filter(Boolean).join("\n"), attribution: payload.attribution,
         source: "website",
       }, { ipHash: createHash("sha256").update(ip + salt).digest("hex").slice(0, 32) });
       reference = result.reference;
@@ -129,7 +131,7 @@ export async function POST(request: Request) {
   // Secondary channels (email alert / webhook). Skipped for duplicates so retries never re-alert.
   let other = { configured: false, delivered: false };
   if (!duplicate) {
-    const send = () => deliverLead({ ...payload, receivedAt: new Date().toISOString() }, undefined, { reference, returning, inquiryId });
+    const send = () => deliverLead({ ...payload, receivedAt: new Date().toISOString() }, undefined, { reference, returning, inquiryId, check, grade });
     if (stored) {
       // The lead is already safe in the database: the customer should not wait for the email server.
       const job = () => send().then((r) => { if (r.configured && !r.delivered) console.error("[enquiry] alert email failed for", reference); }).catch((e) => console.error("[enquiry] alert email failed for", reference, errorDetail(e)));

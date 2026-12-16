@@ -26,6 +26,7 @@ import { applyRoutePatches, priorityRoutesB } from "./priority-routes-b";
 import { priorityRoutesC } from "./priority-routes-c";
 import { priorityRoutesD } from "./priority-routes-d";
 import { applyLinkBoosts } from "./link-boosts";
+import { applyCrawlLinks } from "./crawl-links-2026-12-14";
 import { heavyHubAndCars } from "./heavy/hub-and-cars";
 import { heavyRecovery } from "./heavy/recovery";
 import { applyHeavyGrowth } from "./heavy/growth";
@@ -149,6 +150,9 @@ for (const [vehicle, v] of Object.entries(vehicleRoutes))
     if (!page) throw new Error(`vehicleRoutes: unknown route ${r.path}`);
     if (!page.related.includes(vehicle)) page.related.push(vehicle);
   }
+// Links from already-crawled pages to booking pages Google has not fetched yet (crawl-links-2026-12-14.ts).
+// Runs after every page has been added, so sources and targets added by later passes are known.
+applyCrawlLinks(pages);
 
 /**
  * SEO-RULES.md: no FAQ may appear verbatim on two pages. Generic questions that several pages
