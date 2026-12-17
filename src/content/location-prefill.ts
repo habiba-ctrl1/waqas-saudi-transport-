@@ -100,6 +100,7 @@ export const locationPrefill: Record<string, { pickup: L; dropoff: L }> = {
   [`${S}/cross-border-transfers/qatar`]: to(l("Doha, Qatar", "الدوحة، قطر")),
   [`${S}/cross-border-transfers/uae`]: to(l("Dubai or Abu Dhabi, UAE", "دبي أو أبوظبي، الإمارات")),
   [`${S}/cross-border-transfers/kuwait`]: to(l("Kuwait City, Kuwait", "مدينة الكويت، الكويت")),
+  [`${S}/cross-border-transfers/oman`]: to(l("Muscat, Oman", "مسقط، سلطنة عمان")),
   [`${S}/cross-border-transfers/jordan`]: to(l("Amman or Aqaba, Jordan", "عمّان أو العقبة، الأردن")),
   [`${A}/queen-alia-airport`]: from(l("Queen Alia International Airport (AMM), Amman", "مطار الملكة علياء الدولي، عمّان")),
   [`${A}/aqaba-airport`]: from(l("King Hussein International Airport (AQJ), Aqaba", "مطار الملك الحسين الدولي، العقبة")),
