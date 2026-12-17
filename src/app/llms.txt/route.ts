@@ -48,6 +48,11 @@ export function GET() {
 - Saudi Arabia to Jordan by road: ${SITE_URL}/en/services/cross-border-transfers/jordan/ (crossings: Al-Haditha/Al-Omari, Halat Ammar/Al-Mudawwara, Haql area/Al-Durra). Routes: Tabuk to Amman, Tabuk to Aqaba, Haql to Aqaba, NEOM to Aqaba, Duba to Aqaba, Umluj to Aqaba, Riyadh to Amman.
 - Ordinary cars stop at the Wadi Rum Visitor Centre or Rum village; desert camps use licensed 4x4s inside the protected area. Entry tickets, guides, visas and border processing are not included or promised.
 
+## Oman and Umrah by road from abroad
+- Saudi Arabia to Oman by road: ${SITE_URL}/en/services/cross-border-transfers/oman/ (Arabic under /ar/). Two roads: the direct Empty Quarter road (one border, Rub' al Khali and Ramlat Khaylah, opened December 2021) or through the UAE (two borders). Route: Riyadh to Muscat, ${SITE_URL}/en/services/intercity-transfers/riyadh-to-muscat/.
+- Umrah by road in one private car, with the Miqat stop: from Oman (${SITE_URL}/en/services/intercity-transfers/muscat-to-makkah/), Jordan through Madinah (${SITE_URL}/en/services/intercity-transfers/amman-to-makkah/), and from Dubai, Doha, Kuwait and Bahrain.
+- Eastern Province to the UAE: Dammam to Abu Dhabi and Dammam to Dubai through the Al Batha and Ghuwaifat crossing.
+
 ## Heavy transport, satha recovery and machinery haulage
 - Category hub: ${SITE_URL}/en/services/recovery-heavy-transport/ (Arabic: ${SITE_URL}/ar/services/recovery-heavy-transport/)
 - Recovery trucks (satha, flatbed tow truck) for broken-down and accident cars and SUVs, hydraulic (full-down) satha on request, truck and heavy vehicle recovery by lowbed or tow truck when a partner confirms it, car transport between cities, lowbed and flatbed trailer transport (arranged per move with tractor head and driver), excavator, wheel loader (shuwel), forklift and crane transport, oversized loads and industrial machinery relocation.
