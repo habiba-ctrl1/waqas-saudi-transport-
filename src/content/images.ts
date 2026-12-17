@@ -302,6 +302,13 @@ export const pageImages: Record<string, PageImage> = {
   "services/special-transportation/hotel-transportation": inbox.suvHotelBlueHour,
   "luxury-transportation/luxury-chauffeur": inbox.cabinCognac,
   "luxury-transportation/vip-delegation-transport": inbox.departuresNight,
+  // VIP and wedding categories 2026-12-17. No wedding photo exists yet: the bridal car page keeps a plain hero.
+  "luxury-transportation/riyadh": inbox.suvHotelBlueHour,
+  "luxury-transportation/jeddah": images.jeddah,
+  "luxury-transportation/vip-umrah-transport": vehicles.yukon,
+  "services/chauffeur-services/monthly-car-with-driver": inbox.yukonHotel,
+  "services/event-transportation/wedding-transport/wedding-guest-shuttle": inbox.stariaDoor,
+  "services/event-transportation/wedding-transport/guests-from-abroad": inbox.nameBoard,
   "services/intercity-transfers/private-intercity-chauffeur": inbox.cabinCaptain,
   "services/umrah-transport/group-umrah-transport": inbox.stariaDoor,
   "services/recovery-heavy-transport/oversized-load-transport": inbox.oversized,

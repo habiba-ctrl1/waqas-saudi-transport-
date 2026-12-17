@@ -56,8 +56,16 @@ export const navItems: readonly NavItem[] = [
     href: "/services/umrah-transport",
     children: [U, `${U}/jeddah-airport-to-makkah`, `${U}/jeddah-airport-to-madinah`, `${U}/madinah-airport-to-makkah`, `${U}/miqat-transfers`, `${U}/makkah-ziyarat`, `${U}/madinah-ziyarat`, `${U}/makkah-train-station-transfer`, `${U}/madinah-train-station-transfer`, `${U}/family-umrah-transport`, `${U}/private-umrah-chauffeur`],
   },
-  { key: "luxury", href: "/luxury-transportation" },
-  { key: "events", href: "/services/event-transportation" },
+  {
+    key: "luxury",
+    href: "/luxury-transportation",
+    children: ["luxury-transportation", "luxury-transportation/riyadh", "luxury-transportation/jeddah", "luxury-transportation/vip-umrah-transport", `${A}/vip-airport-transfer`, "luxury-transportation/vip-car-service", "luxury-transportation/vip-delegation-transport", "luxury-transportation/luxury-chauffeur", `${S}/chauffeur-services/monthly-car-with-driver`],
+  },
+  {
+    key: "events",
+    href: "/services/event-transportation",
+    children: [`${S}/event-transportation`, `${S}/event-transportation/wedding-transport`, `${S}/event-transportation/wedding-transport/bridal-car`, `${S}/event-transportation/wedding-transport/wedding-guest-shuttle`, `${S}/event-transportation/wedding-transport/guests-from-abroad`, `${S}/event-transportation/corporate-events`, `${S}/event-transportation/conference-transport`, `${S}/event-transportation/vip-event-chauffeur`],
+  },
   {
     key: "heavy",
     href: `/${HT}`,
