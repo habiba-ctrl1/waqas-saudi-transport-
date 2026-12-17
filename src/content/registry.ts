@@ -70,6 +70,7 @@ import { pass4Pages, applyPass4 } from "./pass4-2026-12-14";
 import { moreVehiclePages } from "./fleet-growth-2026-12-04";
 import { redSeaPages, applyRedSea } from "./red-sea-2026-12-16";
 import { gulfUmrahPages, applyGulfUmrah } from "./gulf-umrah-2026-12-17";
+import { vipWeddingPages, applyVipWedding } from "./vip-wedding-2026-12-17";
 import { applyCrawlLinks1216 } from "./crawl-links-2026-12-16";
 
 export const pages: ServicePage[] = [servicesHub, ...airportPages, ...umrahIntercityPages, ...eventLuxuryChauffeurPages, ...batch2Pages, ...batch3Routes, ...batch4, ...batch5, ...batch6, ...batch7, ...batch8Riyadh, ...batch9RiyadhCrossBorder, ...batch10RiyadhRoutes, ...batch11RiyadhRoutes, ...batch12GapRoutes, ...batch13EasternProvince, ...batch14OriginRoutes, ...batch15CitiesAirports, ...batch16ReverseAlulaRoutes, ...priorityRoutes, ...priorityRoutesB, ...priorityRoutesC, ...priorityRoutesD, ...batch17JeddahRoutes, ...batch18Locations, ...heavyHubAndCars, ...heavyRecovery, ...heavyTrailers, ...heavyMachines, ...heavyCities, madinahToRiyadh, jeddahToAlBaha, alBahaToJeddah];
@@ -153,6 +154,9 @@ applyRedSea(pages);
 // Umrah by road from the Gulf 2026-12-17 (./gulf-umrah-2026-12-17.ts): Dubai, Doha, Kuwait and Bahrain to Makkah.
 pages.push(...gulfUmrahPages);
 applyGulfUmrah(pages);
+// VIP and wedding categories 2026-12-17 (./vip-wedding-2026-12-17.ts): VIP Riyadh, Jeddah, Umrah, monthly car, 3 wedding pages.
+pages.push(...vipWeddingPages);
+applyVipWedding(pages);
 for (const [vehicle, v] of Object.entries(vehicleRoutes))
   for (const r of v.routes) {
     const page = pages.find((p) => p.path === r.path);
