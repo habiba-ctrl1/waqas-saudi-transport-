@@ -39,7 +39,7 @@ export const alulaDistanceHubPost: BlogPost = {
   copy: {
     en: {
       nav: "How far is AlUla from Saudi cities",
-      title: "How Far Is AlUla From Saudi Cities? Distances",
+      title: "How Far Is AlUla? Madinah 338 km, Hail 428 km",
       description: "AlUla by road: 338 km from Madinah, 428 from Hail, 359 from Yanbu, 298 from Tabuk, 665 from Jeddah and 1,041 from Riyadh, with driving times and the road.",
       h1: "How far is AlUla from Madinah, Hail, Yanbu, Tabuk, Jeddah and Riyadh?",
       answer: "By road, AlUla is about 298 km from Tabuk (3 h 29 min), 338 km from Madinah (3 h 40 min), 359 km from Yanbu (4 h 39 min), 428 km from Hail (5 h 11 min), 665 km from Jeddah (7 h 30 min) and 1,041 km from Riyadh (11 h 14 min), before stops. These are driving times in usual traffic; the exact time depends on the road, the start point in each city and your stops.",
@@ -96,7 +96,7 @@ export const alulaDistanceHubPost: BlogPost = {
     },
     ar: {
       nav: "كم تبعد العلا عن المدن السعودية",
-      title: "كم تبعد العلا عن المدن السعودية؟ المسافات",
+      title: "كم تبعد العلا؟ عن المدينة 338 كم وعن حائل 428 كم",
       description: "المسافة إلى العلا بالطريق: 338 كم من المدينة و428 من حائل و359 من ينبع و298 من تبوك و665 من جدة و1041 من الرياض، مع أوقات القيادة والطريق.",
       h1: "كم تبعد العلا عن المدينة وحائل وينبع وتبوك وجدة والرياض؟",
       answer: "تبعد العلا بالطريق نحو 298 كم عن تبوك (3 ساعات و29 دقيقة)، ونحو 338 كم عن المدينة المنورة (3 ساعات و40 دقيقة)، ونحو 359 كم عن ينبع (4 ساعات و39 دقيقة)، ونحو 428 كم عن حائل (5 ساعات و11 دقيقة)، ونحو 665 كم عن جدة (7 ساعات و30 دقيقة)، ونحو 1041 كم عن الرياض (11 ساعة و14 دقيقة)، قبل التوقفات. وهذه أوقات قيادة في حركة سير معتادة، ويختلف الوقت الفعلي بحسب الطريق ونقطة الانطلاق في كل مدينة وتوقفاتك.",

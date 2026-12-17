@@ -65,6 +65,7 @@ import { makkahToDammam, applyMakkahToDammam } from "./route-makkah-to-dammam";
 import { applyGsc20261214b } from "./gsc-2026-12-14b";
 import { routes20261214, applyRoutes20261214 } from "./routes-2026-12-14";
 import { applyGsc20261214c } from "./gsc-2026-12-14c";
+import { applyGsc20261217 } from "./gsc-2026-12-17";
 import { jeddahToAlAhsa, applyJeddahToAlAhsa } from "./route-jeddah-to-al-ahsa";
 import { pass4Pages, applyPass4 } from "./pass4-2026-12-14";
 import { moreVehiclePages } from "./fleet-growth-2026-12-04";
@@ -163,6 +164,8 @@ pages.push(...crossBorderPhase5Pages);
 applyCrossBorderPhase5(pages);
 pages.push(...saudiRoutesPhase6Pages);
 applySaudiRoutesPhase6(pages);
+// GSC pass 2026-12-17 (./gsc-2026-12-17.ts): distance-first titles on 10 route pages with low click rate.
+applyGsc20261217(pages);
 for (const [vehicle, v] of Object.entries(vehicleRoutes))
   for (const r of v.routes) {
     const page = pages.find((p) => p.path === r.path);
