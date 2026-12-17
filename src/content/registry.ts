@@ -72,6 +72,7 @@ import { redSeaPages, applyRedSea } from "./red-sea-2026-12-16";
 import { gulfUmrahPages, applyGulfUmrah } from "./gulf-umrah-2026-12-17";
 import { vipWeddingPages, applyVipWedding } from "./vip-wedding-2026-12-17";
 import { crossBorderPhase5Pages, applyCrossBorderPhase5 } from "./cross-border-2026-12-17";
+import { saudiRoutesPhase6Pages, applySaudiRoutesPhase6 } from "./saudi-routes-2026-12-17";
 import { applyCrawlLinks1216 } from "./crawl-links-2026-12-16";
 
 export const pages: ServicePage[] = [servicesHub, ...airportPages, ...umrahIntercityPages, ...eventLuxuryChauffeurPages, ...batch2Pages, ...batch3Routes, ...batch4, ...batch5, ...batch6, ...batch7, ...batch8Riyadh, ...batch9RiyadhCrossBorder, ...batch10RiyadhRoutes, ...batch11RiyadhRoutes, ...batch12GapRoutes, ...batch13EasternProvince, ...batch14OriginRoutes, ...batch15CitiesAirports, ...batch16ReverseAlulaRoutes, ...priorityRoutes, ...priorityRoutesB, ...priorityRoutesC, ...priorityRoutesD, ...batch17JeddahRoutes, ...batch18Locations, ...heavyHubAndCars, ...heavyRecovery, ...heavyTrailers, ...heavyMachines, ...heavyCities, madinahToRiyadh, jeddahToAlBaha, alBahaToJeddah];
@@ -160,6 +161,8 @@ pages.push(...vipWeddingPages);
 applyVipWedding(pages);
 pages.push(...crossBorderPhase5Pages);
 applyCrossBorderPhase5(pages);
+pages.push(...saudiRoutesPhase6Pages);
+applySaudiRoutesPhase6(pages);
 for (const [vehicle, v] of Object.entries(vehicleRoutes))
   for (const r of v.routes) {
     const page = pages.find((p) => p.path === r.path);
