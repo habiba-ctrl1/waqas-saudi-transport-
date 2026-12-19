@@ -516,6 +516,10 @@ ul.social { display: flex; flex-wrap: wrap; gap: .6rem; list-style: none; margin
 .prices__vehicle { font-weight: 600; }
 .prices__amount { font: 700 1.35rem/1.3 var(--font-head); color: var(--night); }
 .prices__note { margin-top: 1rem; font-size: .9rem; color: var(--muted); max-width: 70ch; }
+.prices__item { align-content: start; }
+.prices__wa { justify-self: start; margin-top: .5rem; }
+.prices__wa--ask { margin-top: .25rem; }
+.prices__quote { margin-top: 1.25rem; }
 
 /* Trust details */
 .trust-details__grid { display: grid; gap: 2rem; }

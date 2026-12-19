@@ -17,7 +17,7 @@ export function Analytics() {
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a) return;
       const href = a.getAttribute("href") || "";
-      const where = a.closest("header") ? "header" : a.closest("footer") ? "footer" : a.classList.contains("wa-float") ? "floating" : a.classList.contains("sticky-bar__wa") ? "sticky_bar" : "content";
+      const where = a.dataset.waLocation ? a.dataset.waLocation : a.closest("header") ? "header" : a.closest("footer") ? "footer" : a.classList.contains("wa-float") ? "floating" : a.classList.contains("sticky-bar__wa") ? "sticky_bar" : "content";
       if (/^https:\/\/wa\.me\//.test(href)) {
         // Which service and language the click came from; a click is contact intent, never a booking.
         const hero = document.querySelector<HTMLAnchorElement>("main a[data-wa-heavy], main a[data-wa-route]");
@@ -35,7 +35,9 @@ export function Analytics() {
           track("partner_whatsapp_click", { location: where, language: document.documentElement.lang });
           return;
         }
-        track("whatsapp_click", { location: where, service: heavy ? `heavy_${heavy}` : "passenger", language: document.documentElement.lang });
+        track("whatsapp_click", { location: where, service: heavy ? `heavy_${heavy}` : "passenger", vehicle: a.dataset.waVehicle, language: document.documentElement.lang });
+        // Price cards: which vehicle, and whether the route showed a price or asked for one on WhatsApp.
+        if (a.dataset.waLocation === "price_card") track("price_whatsapp_click", { vehicle: a.dataset.waVehicle, priced: a.dataset.waPriced === "yes" });
       }
       else if (href.startsWith("tel:")) track(window.location.pathname.includes("partner-registration") ? "partner_phone_click" : "phone_click", { location: where });
       else if (href.startsWith("mailto:")) track("email_click", { location: where });

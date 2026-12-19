@@ -872,7 +872,14 @@
       "staria": "Hyundai Staria"
     },
     "note": "One-way starting price. Final quote confirmed on WhatsApp based on date, vehicle and stops.",
-    "updated": "Prices checked"
+    "updated": "Prices checked",
+    "titleAsk": "Prices for this route",
+    "noteAsk": "Each route is priced by date, vehicle and stops. Tap a vehicle and we send you the price on WhatsApp.",
+    "ask": "Price on WhatsApp",
+    "book": "Book on WhatsApp",
+    "quote": "Get a written quote",
+    "waPriced": "Hi RideSaudi, I'd like a {vehicle} for {route}. The website shows from SAR {amount}. My date and number of passengers:",
+    "waAsk": "Hi RideSaudi, what is the price of a {vehicle} for {route}? My date and number of passengers:"
   },
   "trustBlock": {
     "eyebrow": "Who you are dealing with",

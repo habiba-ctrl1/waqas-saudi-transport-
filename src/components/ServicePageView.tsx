@@ -172,7 +172,7 @@ export async function ServicePageView({ page, locale }: { page: ServicePage; loc
 
         {heavy && <HeavyPromise locale={locale} />}
 
-        {!heavy && <PriceFrom path={page.path} locale={locale} />}
+        {!heavy && <PriceFrom path={page.path} locale={locale} topic={quickRoute || c.h1} />}
         <VehicleRoutes path={page.path} locale={locale} />
 
         {page.path === "fleet" && (

@@ -13,7 +13,7 @@ export type PriceVehicle = "sedan" | "gmc" | "staria";
 export type PriceRow = Record<PriceVehicle, number | null>;
 
 /** ISO date the prices were last confirmed by the owner. Shown under the table. */
-export const PRICES_UPDATED = "";
+export const PRICES_UPDATED = "2026-12-19";
 
 const empty = (): PriceRow => ({ sedan: null, gmc: null, staria: null });
 
@@ -71,7 +71,7 @@ export const PRICE_FROM: Record<string, PriceRow> = {
   "services/intercity-transfers/hail-to-alula": empty(),
   "services/intercity-transfers/yanbu-to-alula": empty(),
   "services/intercity-transfers/dammam-to-jubail": empty(),
-  "services/intercity-transfers/dammam-to-riyadh": empty(),
+  "services/intercity-transfers/dammam-to-riyadh": { sedan: 650, gmc: 1000, staria: 900 },
   "services/intercity-transfers/jazan-to-jeddah": empty(),
   "services/intercity-transfers/jeddah-to-abha": empty(),
   "services/intercity-transfers/tabuk-to-alula": empty(),
@@ -99,7 +99,8 @@ export const PRICE_FROM: Record<string, PriceRow> = {
   "services/intercity-transfers/riyadh-to-al-khobar": empty(),
   "services/intercity-transfers/riyadh-to-alula": empty(),
   "services/intercity-transfers/riyadh-to-buraydah": empty(),
-  "services/intercity-transfers/riyadh-to-dammam": empty(),
+  // Owner, 19 Dec 2026: Dammam route starting from sedan 650, GMC 1000, Staria 900 SAR (one way).
+  "services/intercity-transfers/riyadh-to-dammam": { sedan: 650, gmc: 1000, staria: 900 },
   "services/intercity-transfers/riyadh-to-doha": empty(),
   "services/intercity-transfers/riyadh-to-dubai": empty(),
   "services/intercity-transfers/riyadh-to-hafar-al-batin": empty(),
@@ -120,3 +121,24 @@ export const PRICE_FROM: Record<string, PriceRow> = {
 
 /** Price row for a page, or undefined when the page is not a priced route/airport page. */
 export const priceFor = (path: string): PriceRow | undefined => PRICE_FROM[path];
+
+/**
+ * Route summary tables say "no fixed fare is published". On a page that now shows owner starting prices, that row
+ * would contradict the price cards, so it is rewritten from the same figures. Runs after the registry is built.
+ */
+export function applyPriceRows(pages: { path: string; copy: Record<"en" | "ar", { table?: { rows: string[][] } }> }[]) {
+  for (const page of pages) {
+    const row = PRICE_FROM[page.path];
+    if (!row || (row.sedan === null && row.gmc === null && row.staria === null)) continue;
+    const parts = (l: "en" | "ar") => {
+      const fmt = new Intl.NumberFormat(l === "ar" ? "ar-SA" : "en-US");
+      const names = l === "ar" ? { sedan: "سيدان", gmc: "جمس يوكن", staria: "ستاريا" } : { sedan: "sedan", gmc: "GMC Yukon", staria: "Staria" };
+      return (["sedan", "gmc", "staria"] as const).filter((v) => row[v] !== null).map((v) => `${names[v]} ${fmt.format(row[v] as number)}`).join(l === "ar" ? "، " : ", ");
+    };
+    for (const l of ["en", "ar"] as const) {
+      const cell = page.copy[l].table?.rows.find((r) => r[0] === (l === "ar" ? "السعر" : "Price"));
+      if (!cell) continue;
+      cell[1] = l === "ar" ? `يبدأ من: ${parts("ar")} ريال لرحلة باتجاه واحد، ويُؤكَّد السعر النهائي على واتساب` : `From SAR: ${parts("en")}, one way; final price confirmed on WhatsApp`;
+    }
+  }
+}
