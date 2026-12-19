@@ -49,7 +49,7 @@ export async function Footer({ locale, switchHref = "/" }: { locale: Locale; swi
     <footer className="footer">
       <div className="wrap footer__grid">
         <div>
-          <p className="footer__logo"><Image src="/logo.webp" alt="RideSaudi" width={830} height={360} sizes="200px" className="logo logo--footer" /></p>
+          <p className="footer__logo"><Image src="/logo.webp" alt="RideSaudi" width={1220} height={618} sizes="200px" className="logo logo--footer" /></p>
           <p className="footer__tag">{t("tagline")}</p>
           <div className="footer__contact">
             <h2>{c("footerHeading")}</h2>
