@@ -126,7 +126,7 @@ export const priceFor = (path: string): PriceRow | undefined => PRICE_FROM[path]
  * Route summary tables say "no fixed fare is published". On a page that now shows owner starting prices, that row
  * would contradict the price cards, so it is rewritten from the same figures. Runs after the registry is built.
  */
-export function applyPriceRows(pages: { path: string; copy: Record<"en" | "ar", { table?: { rows: string[][] } }> }[]) {
+export function applyPriceRows(pages: { path: string; copy: Record<"en" | "ar", { table?: { rows: string[][] }; faqs: { q: string; a: string }[] }> }[]) {
   for (const page of pages) {
     const row = PRICE_FROM[page.path];
     if (!row || (row.sedan === null && row.gmc === null && row.staria === null)) continue;
@@ -139,6 +139,15 @@ export function applyPriceRows(pages: { path: string; copy: Record<"en" | "ar", 
       const cell = page.copy[l].table?.rows.find((r) => r[0] === (l === "ar" ? "السعر" : "Price"));
       if (!cell) continue;
       cell[1] = l === "ar" ? `يبدأ من: ${parts("ar")} ريال لرحلة باتجاه واحد، ويُؤكَّد السعر النهائي على واتساب` : `From SAR: ${parts("en")}, one way; final price confirmed on WhatsApp`;
+    }
+    // The "how much does it cost" FAQ said no fare is published: it now gives the same starting prices.
+    for (const l of ["en", "ar"] as const) {
+      for (const f of page.copy[l].faqs) {
+        if (l === "en" ? !/^How much (does|is) a private car/i.test(f.q) : !f.q.startsWith("كم سعر")) continue;
+        f.a = l === "ar"
+          ? `تبدأ الأسعار لرحلة باتجاه واحد وللسيارة كاملة لا للمقعد من: ${parts("ar")} ريال. ويتحدد السعر النهائي بحسب التاريخ وعنواني الاستلام والتوصيل وأي رحلة عودة أو انتظار، ويصلك على واتساب قبل أن تؤكد.`
+          : `Starting prices, one way, for the whole car rather than per seat: ${parts("en")} SAR. The final price depends on the date, the exact addresses and any return or waiting time, and you see it on WhatsApp before you confirm.`;
+      }
     }
   }
 }
