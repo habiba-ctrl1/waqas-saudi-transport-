@@ -35,7 +35,7 @@ export async function Header({ locale, quoteHref = "/#quote", switchHref = "/" }
       <header className="site-header">
         <div className="wrap site-header__bar">
           <Link href="/" className="wordmark" aria-label={a("home")}>
-            <Image src="/logo.webp" alt="RideSaudi" width={830} height={360} priority sizes="(min-width:1000px) 150px, 120px" className="logo" />
+            <Image src="/logo.webp" alt="RideSaudi" width={1220} height={618} priority sizes="(min-width:1000px) 150px, 120px" className="logo" />
           </Link>
           <DesktopNav items={items} navLabel={a("primaryNav")} />
           <div className="site-header__actions">
