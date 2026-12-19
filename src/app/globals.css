@@ -61,7 +61,7 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; font-size: .9rem; text-transform: 
 .wordmark span { color: var(--dune); }
 .wordmark--lg { font-size: 2rem; }
 .nav-desktop { display: none; }
-.nav-desktop ul { display: flex; gap: clamp(1rem, 1.8vw, 1.75rem); }
+.nav-desktop ul { display: flex; gap: clamp(1rem, 1.4vw, 1.5rem); }
 .nav-desktop a { white-space: nowrap; text-decoration: none; font-size: .92rem; font-weight: 600; color: var(--night); padding-block: .5rem; border-bottom: 1px solid transparent; transition: border-color .2s, color .2s; }
 .nav-desktop a:hover { color: var(--clay); border-color: var(--dune); }
 /* Dropdown menus (desktop) */
@@ -76,7 +76,15 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; font-size: .9rem; text-transform: 
 .nav-dd__menu a { display: block; padding: .6rem .75rem; border-bottom: 0; border-radius: calc(var(--radius) - 2px); font-weight: 500; white-space: nowrap; }
 .nav-dd__menu a:hover, .nav-dd__menu a:focus-visible { background: var(--sand-2); color: var(--clay); }
 .nav-dd__menu li:first-child a { font-weight: 700; }
-@media (max-width: 1279px) { .nav-optional { display: none; } }
+/* The bar must fit on one line at every desktop width, or the logo is squeezed out of view. */
+.site-header .wrap { max-width: 1520px; }
+.site-header .wordmark, .site-header__actions { flex-shrink: 0; }
+.nav-desktop .nav-mobile-only { display: none; }
+@media (max-width: 1439px) {
+  .nav-optional { display: none; }
+  .nav-desktop ul { gap: 1rem; }
+  .nav-desktop a, .nav-dd__btn { font-size: .88rem; }
+}
 .site-header__actions { display: flex; align-items: center; gap: .75rem; }
 .site-header__cta { display: none; white-space: nowrap; }
 .lang-switch { text-decoration: none; font-size: .9rem; font-weight: 600; padding: .5rem .75rem; color: var(--night); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -100,7 +108,7 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; font-size: .9rem; text-transform: 
 .mobile-nav .mobile-nav__sub li a { padding: .75rem 0; min-height: 44px; font: 500 1.05rem/1.4 var(--font-body); border-bottom: 0; color: rgba(255, 255, 255, .86); }
 .mobile-nav__foot { display: grid; gap: 1rem; padding-top: 2rem; }
 .mobile-nav__foot .lang-switch { text-align: center; padding: .9rem; }
-@media (min-width: 1080px) {
+@media (min-width: 1280px) {
   .nav-desktop { display: block; }
   .site-header__cta { display: inline-flex; }
   .menu-toggle, .mobile-nav { display: none !important; }
@@ -412,7 +420,7 @@ html[dir="rtl"] .svc-hero.svc-hero--img::before { background: linear-gradient(27
 .mobile-nav__contact { display: grid; gap: .7rem; }
 .mobile-nav__contact .btn { justify-content: flex-start; }
 .site-header__wa { display: none; }
-@media (min-width: 1080px) { .site-header__wa { display: inline-flex; } }
+@media (min-width: 1280px) { .site-header__wa { display: inline-flex; } }
 
 /* Floating WhatsApp */
 .wa-float { position: fixed; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40; display: inline-flex; align-items: center; gap: .55rem; min-height: 56px; min-width: 56px; padding: 0 1rem; justify-content: center; border-radius: 999px; background: #1fa855; color: #fff; text-decoration: none; font: 700 .95rem/1 var(--font-body); box-shadow: 0 10px 28px -8px rgba(11, 31, 58, .55); transition: transform .2s, background-color .2s, opacity .2s, box-shadow .2s; }

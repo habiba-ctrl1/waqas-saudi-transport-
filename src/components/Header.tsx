@@ -22,6 +22,7 @@ export async function Header({ locale, quoteHref = "/#quote", switchHref = "/" }
     href: n.href,
     label: t(n.key),
     optional: n.optional,
+    mobileOnly: n.mobileOnly,
     children: n.children?.map((path) => {
       const page = getPage(path);
       if (!page) throw new Error(`nav: unknown page ${path}`);

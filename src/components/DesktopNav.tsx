@@ -71,7 +71,7 @@ export function DesktopNav({ items, navLabel }: { items: ResolvedNavItem[]; navL
               </ul>
             </li>
           ) : (
-            <li key={n.key} className={n.optional ? "nav-optional" : undefined}>
+            <li key={n.key} className={n.mobileOnly ? "nav-mobile-only" : n.optional ? "nav-optional" : undefined}>
               <Link href={n.href}>{n.label}</Link>
             </li>
           ),

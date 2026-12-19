@@ -12,13 +12,13 @@ const U = `${S}/umrah-transport`;
 const HT = `${S}/recovery-heavy-transport`;
 
 export type NavKey = "services" | "routes" | "airports" | "cities" | "umrah" | "luxury" | "events" | "heavy" | "contact";
-export type NavItem = { key: NavKey; href: string; children?: readonly string[]; /** Hidden on narrower desktop widths to keep the bar on one line. */ optional?: boolean };
+export type NavItem = { key: NavKey; href: string; children?: readonly string[]; /** Hidden below 1440px on desktop to keep the bar on one line. */ optional?: boolean; /** Mobile menu only: the header already has the quote button and WhatsApp. */ mobileOnly?: boolean };
 
 export const navItems: readonly NavItem[] = [
   {
     key: "services",
     href: "/services",
-    children: [S, A, I, U, `${S}/chauffeur-services`, C, `${S}/cross-border-transfers`, `${S}/group-transportation`, `${S}/tourism-transport`, `${S}/special-transportation`, "fleet"],
+    children: [S, A, I, U, `${S}/chauffeur-services`, C, `${S}/cross-border-transfers`, `${S}/group-transportation`, `${S}/tourism-transport`, `${S}/special-transportation`, HT, "fleet"],
   },
   {
     key: "routes",
@@ -69,9 +69,10 @@ export const navItems: readonly NavItem[] = [
   {
     key: "heavy",
     href: `/${HT}`,
+    optional: true,
     children: [HT, `${HT}/satha-car-recovery`, `${HT}/satha-car-recovery/hydraulic-satha`, `${HT}/truck-recovery`, `${HT}/car-transport-between-cities`, `${HT}/lowbed-transport`, `${HT}/heavy-equipment-transport`, `${HT}/excavator-transport`, `${HT}/wheel-loader-transport`, `${HT}/forklift-transport`, `${HT}/crane-transport`],
   },
-  { key: "contact", href: "/#quote", optional: true },
+  { key: "contact", href: "/#quote", mobileOnly: true },
 ];
 
-export type ResolvedNavItem = { key: string; href: string; label: string; optional?: boolean; children?: { href: string; label: string }[] };
+export type ResolvedNavItem = { key: string; href: string; label: string; optional?: boolean; mobileOnly?: boolean; children?: { href: string; label: string }[] };
