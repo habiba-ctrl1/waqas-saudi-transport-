@@ -23,6 +23,19 @@ describe("owner starting prices, 19 Dec 2026", () => {
     if (other) expect(other[1]).toMatch(/no fixed fare/);
   });
 
+  it("answers the cost question with the same starting prices, both ways and both languages", () => {
+    for (const p of [RD, "services/intercity-transfers/dammam-to-riyadh"]) {
+      for (const l of ["en", "ar"] as const) {
+        const faqs = getPage(p)!.copy[l].faqs.filter((f) => (l === "en" ? /^How much (does|is) a private car/i.test(f.q) : f.q.startsWith("كم سعر")));
+        expect(faqs.length, `${p} ${l} has a cost question`).toBeGreaterThan(0);
+        for (const f of faqs) {
+          expect(f.a, `${p} ${l}`).not.toMatch(/No fixed fare|لا يُنشر سعر ثابت|لا ننشر سعرًا ثابتًا/);
+          expect(f.a, `${p} ${l}`).toMatch(l === "en" ? /650/ : /٦٥٠|650/);
+        }
+      }
+    }
+  });
+
   it("has every price-card string in both languages", () => {
     for (const k of ["titleAsk", "noteAsk", "ask", "book", "quote", "waPriced", "waAsk"]) {
       expect((en.prices as Record<string, unknown>)[k], `en ${k}`).toBeTruthy();
