@@ -57,6 +57,7 @@ import { crossBorderNewPages, applyCrossBorder } from "./cross-border";
 import { jeddahAirportToMadinah, applyJeddahGrowth } from "./jeddah-growth";
 import { jordanPages, applyJordan } from "./jordan";
 import { crossBorderReversePages, applyCrossBorderReverse } from "./cross-border-reverse";
+import { dohaToDammam, applyDohaToDammam } from "./cross-border-2026-12-20";
 import { jordanDomesticPages, applyJordanDomestic } from "./jordan-domestic";
 import { growthRoutePages, applyGrowth20261204 } from "./growth-2026-12-04";
 import { growth1210Pages, applyGrowth20261210 } from "./growth-2026-12-10";
@@ -165,6 +166,9 @@ pages.push(...crossBorderPhase5Pages);
 applyCrossBorderPhase5(pages);
 pages.push(...saudiRoutesPhase6Pages);
 applySaudiRoutesPhase6(pages);
+// Doha to Dammam / Al Khobar 2026-12-20 (./cross-border-2026-12-20.ts): inbound Qatar → Eastern Province, SERP evidence.
+pages.push(dohaToDammam);
+applyDohaToDammam(pages);
 // GSC pass 2026-12-17 (./gsc-2026-12-17.ts): distance-first titles on 10 route pages with low click rate.
 applyGsc20261217(pages);
 // Owner starting prices (./prices.ts): the "Price" row of a priced route's summary table states them.

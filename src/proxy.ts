@@ -3,6 +3,7 @@ import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 import { servicePath, type ServiceKey } from "./lib/site";
+import { apexRedirect } from "./lib/apex";
 
 const intl = createMiddleware(routing);
 
@@ -35,6 +36,8 @@ async function admin(request: NextRequest) {
 }
 
 export default function proxy(request: NextRequest) {
+  const to = apexRedirect(request.headers.get("x-forwarded-host") ?? request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search);
+  if (to) return NextResponse.redirect(to, 308);
   const path = request.nextUrl.pathname;
   if (path === "/admin" || path.startsWith("/admin/")) return admin(request);
 
