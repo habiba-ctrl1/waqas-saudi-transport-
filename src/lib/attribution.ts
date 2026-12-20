@@ -8,7 +8,7 @@
 import { ATTRIBUTION_KEYS } from "./enquiry";
 
 const KEY = "rs_attr";
-const PARAMS = ATTRIBUTION_KEYS.filter((k) => k !== "landing" && k !== "referrer");
+const PARAMS = ATTRIBUTION_KEYS.filter((k) => k !== "landing" && k !== "referrer" && k !== "ga_cid");
 
 function read(): Record<string, string> | null {
   try {
@@ -47,7 +47,24 @@ export function captureAttribution() {
   }
 }
 
+/**
+ * GA4 client id from the _ga cookie ("GA1.1.123456789.1700000000" -> "123456789.1700000000").
+ * Empty on test visits (?rs_test=1), so test enquiries never send CRM stage events to GA4.
+ */
+export function gaClientId(cookie: string, search = ""): string {
+  if (new URLSearchParams(search).get("rs_test") === "1") return "";
+  const m = /(?:^|;\s*)_ga=GA\d+\.\d+\.(\d{4,20}\.\d{6,12})(?:;|$)/.exec(cookie);
+  return m ? m[1] : "";
+}
+
 export function readAttribution(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  return read() ?? {};
+  const out = { ...(read() ?? {}) };
+  try {
+    const cid = gaClientId(document.cookie, window.location.search);
+    if (cid) out.ga_cid = cid;
+  } catch {
+    /* cookies blocked: attribution is optional */
+  }
+  return out;
 }

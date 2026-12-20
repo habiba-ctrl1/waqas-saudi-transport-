@@ -1,4 +1,4 @@
-import { extrasSummary, type EnquiryInput } from "./enquiry";
+import { extrasSummary, HIDDEN_ATTRIBUTION_KEYS, type EnquiryInput } from "./enquiry";
 import { checkLead, gradeLead, leadCheckLine, type LeadCheck, type LeadGradeResult } from "./lead-quality";
 import { smtpTransport } from "@/server/email/send";
 import { SITE_URL } from "./site";
@@ -104,7 +104,7 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
       ["Lead grade", grade ? `${grade.grade} - ${grade.reason}` : ""],
       ["Lead check", label ? label.line : leadCheckLine(meta.check ?? checkLead(lead)).replace("Lead check: ", "")],
       ["Sent from page", lead.source],
-      ["Came from", Object.entries(lead.attribution ?? {}).map(([k, v]) => `${k}=${v}`).join(", ")],
+      ["Came from", Object.entries(lead.attribution ?? {}).filter(([k]) => !HIDDEN_ATTRIBUTION_KEYS.includes(k)).map(([k, v]) => `${k}=${v}`).join(", ")],
     ]],
   ];
   const wa = lead.phone.replace(/\D/g, "").replace(/^00/, "");

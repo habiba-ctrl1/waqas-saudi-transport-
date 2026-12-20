@@ -16,6 +16,7 @@ import { COMPANY } from "@/config/company";
 import { priceTrip, ROUND_TRIP_MARKUP_SAR, suggestForInquiry } from "@/server/pricing/rate-card";
 import { Icon } from "../../../_ui/icons";
 import { StatusBadge, ksa } from "../../../_ui/parts";
+import { HIDDEN_ATTRIBUTION_KEYS } from "@/lib/enquiry";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -97,7 +98,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
               ["Customer notes", i.customerNotes ? <span className="pre">{i.customerNotes}</span> : ""],
               ["Follow-up reminder", i.followUpAt],
               ["Sent from page", i.sourcePage],
-              ["Campaign", attribution ? Object.entries(attribution).map(([k, v]) => `${k}=${v}`).join(", ") : ""],
+              ["Campaign", attribution ? Object.entries(attribution).filter(([k]) => !HIDDEN_ATTRIBUTION_KEYS.includes(k)).map(([k, v]) => `${k}=${v}`).join(", ") : ""],
             ]} />
             <details>
               <summary><Icon.edit /> Edit booking details</summary>
