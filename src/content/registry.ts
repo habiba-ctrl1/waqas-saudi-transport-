@@ -75,6 +75,7 @@ import { gulfUmrahPages, applyGulfUmrah } from "./gulf-umrah-2026-12-17";
 import { vipWeddingPages, applyVipWedding } from "./vip-wedding-2026-12-17";
 import { crossBorderPhase5Pages, applyCrossBorderPhase5 } from "./cross-border-2026-12-17";
 import { saudiRoutesPhase6Pages, applySaudiRoutesPhase6 } from "./saudi-routes-2026-12-17";
+import { inSaudiPages, applyInSaudi } from "./in-saudi-2026-12-20";
 import { applyCrawlLinks1216 } from "./crawl-links-2026-12-16";
 import { luxuryPages, applyLuxury } from "./heavy/luxury";
 
@@ -169,6 +170,9 @@ pages.push(...crossBorderPhase5Pages);
 applyCrossBorderPhase5(pages);
 pages.push(...saudiRoutesPhase6Pages);
 applySaudiRoutesPhase6(pages);
+// In-Saudi rides 2026-12-20 (./in-saudi-2026-12-20.ts): Riyadh city page rewritten, Jeddah to Rabigh, Riyadh to Sakaka.
+pages.push(...inSaudiPages);
+applyInSaudi(pages);
 // GSC pass 2026-12-17 (./gsc-2026-12-17.ts): distance-first titles on 10 route pages with low click rate.
 applyGsc20261217(pages);
 // Owner starting prices (./prices.ts): the "Price" row of a priced route's summary table states them.
