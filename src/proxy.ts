@@ -34,7 +34,17 @@ async function admin(request: NextRequest) {
   return response;
 }
 
+/** Bare-domain requests answer 200 today, so Google has indexed some ridesaudi.com URLs beside the www ones (GSC,
+ * Dec 2026). One host only: 301 to https://www.ridesaudi.com with the same path and query. */
+const BARE_HOST = "ridesaudi.com";
+const CANONICAL_ORIGIN = "https://www.ridesaudi.com";
+
 export default function proxy(request: NextRequest) {
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0].trim().split(":")[0].toLowerCase();
+  if (host === BARE_HOST) {
+    const target = new URL(request.nextUrl.pathname + request.nextUrl.search, CANONICAL_ORIGIN);
+    return NextResponse.redirect(target, 301);
+  }
   const path = request.nextUrl.pathname;
   if (path === "/admin" || path.startsWith("/admin/")) return admin(request);
 
