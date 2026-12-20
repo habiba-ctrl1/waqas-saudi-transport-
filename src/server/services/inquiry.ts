@@ -112,15 +112,27 @@ export async function createInquiry(i: NewInquiry, meta: { ipHash?: string } = {
 export type InquiryListItem = {
   id: string; reference: string; status: string; name: string; email: string | null; phone: string | null;
   pickup: string; dropoff: string; pickupDate: string; pickupTime: string; tripType: string;
-  adults: number; largeBags: number; vehiclePref: string | null; source: string; createdAt: Date; quotes: number;
+  adults: number; largeBags: number; vehiclePref: string | null; source: string; createdAt: Date; quotes: number; serviceKey: string | null;
 };
 
-export async function listInquiries(opts: { limit?: number; offset?: number; status?: string; statuses?: readonly string[]; q?: string } = {}) {
+/** Service groups for the CRM list filter: luxury car recovery, every heavy_* key, or everything else (passenger). */
+export const SERVICE_FILTERS = ["luxury_car_recovery", "heavy", "passenger"] as const;
+export type ServiceFilter = (typeof SERVICE_FILTERS)[number];
+function serviceWhere(f?: ServiceFilter) {
+  const k = schema.inquiries.serviceKey;
+  if (f === "luxury_car_recovery") return sql`${k} = 'luxury_car_recovery'`;
+  if (f === "heavy") return sql`${k} like ${"heavy\\_%"}`;
+  if (f === "passenger") return sql`(${k} is null or (${k} <> 'luxury_car_recovery' and ${k} not like ${"heavy\\_%"}))`;
+  return undefined;
+}
+
+export async function listInquiries(opts: { limit?: number; offset?: number; status?: string; statuses?: readonly string[]; q?: string; service?: ServiceFilter } = {}) {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
   const offset = Math.max(opts.offset ?? 0, 0);
   const where = and(
     isNull(schema.inquiries.deletedAt),
     opts.status ? sql`${schema.inquiries.status} = ${opts.status}` : undefined,
+    serviceWhere(opts.service),
     !opts.status && opts.statuses?.length ? sql`${schema.inquiries.status}::text in (${sql.join(opts.statuses.map((x) => sql`${x}`), sql`, `)})` : undefined,
     opts.q ? sql`(${schema.customers.name} ilike ${"%" + opts.q + "%"} or ${schema.inquiries.reference} ilike ${"%" + opts.q + "%"} or ${schema.customers.email} ilike ${"%" + opts.q + "%"} or ${schema.customers.phone} ilike ${"%" + opts.q + "%"} or ${schema.inquiries.pickup} ilike ${"%" + opts.q + "%"} or ${schema.inquiries.dropoff} ilike ${"%" + opts.q + "%"})` : undefined,
   );
@@ -131,6 +143,7 @@ export async function listInquiries(opts: { limit?: number; offset?: number; sta
     pickupTime: schema.inquiries.pickupTime, tripType: schema.inquiries.tripType, adults: schema.inquiries.adults, largeBags: schema.inquiries.largeBags,
     quotes: sql<number>`(select count(*)::int from quotations q where q.inquiry_id = ${schema.inquiries.id})`,
     vehiclePref: schema.inquiries.vehiclePref, source: schema.inquiries.source, createdAt: schema.inquiries.createdAt,
+    serviceKey: schema.inquiries.serviceKey,
   }).from(schema.inquiries).innerJoin(schema.customers, eq(schema.customers.id, schema.inquiries.customerId))
     .where(where).orderBy(desc(schema.inquiries.createdAt)).limit(limit).offset(offset);
   const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.inquiries)

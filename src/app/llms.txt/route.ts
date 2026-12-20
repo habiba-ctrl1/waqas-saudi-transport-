@@ -59,6 +59,13 @@ export function GET() {
 - Focus regions: Riyadh (with Al Kharj, Sudair, Diriyah), Jeddah (with Makkah, Rabigh, KAEC, Yanbu) and Dammam (with Al Khobar, Dhahran, Jubail, Qatif, Ras Tanura, Al Ahsa); intercity moves across Saudi Arabia quoted per job.
 - Every job is quoted from the load's weight, dimensions and route. No fixed prices, response times or 24/7 dispatch are published. No roadside repairs, fuel delivery or jump-starts. Exceptional-load permits are checked per load against current Roads General Authority rules.
 
+## Luxury, sports and exotic car recovery and transport
+- Main page: ${SITE_URL}/en/services/recovery-heavy-transport/luxury-car-recovery/ (Arabic: ${SITE_URL}/ar/services/recovery-heavy-transport/luxury-car-recovery/)
+- Enclosed car transport (closed carrier, Arabic سطحة مغلقة): ${SITE_URL}/en/services/recovery-heavy-transport/luxury-car-recovery/enclosed-car-transport/ (Arabic under /ar/)
+- Three methods: hydraulic half-down recovery (deck slides and tilts until its tail touches the road, Arabic نص هيدروليك / نص نزول), hydraulic full-down recovery (whole deck lowers almost flat, Arabic فل داون, for supercars and lowered cars) and fully enclosed transport. Half-down and full-down are open flatbeds; enclosed is a closed carrier.
+- Requests for luxury cars (Rolls-Royce, Bentley, Mercedes S-Class and Maybach, BMW 7 Series, Range Rover, G-Class), sports cars (Porsche 911, Corvette, AMG GT, BMW M, Audi R8) and supercars (Lamborghini, Ferrari, McLaren, Aston Martin, Bugatti, Maserati). Suitability of each car (dimensions, weight, ground clearance, loading) is confirmed per job.
+- RideSaudi arranges these jobs through independent recovery partners; it does not own recovery trucks. Truck type, availability and price are confirmed in writing before anything moves. No insurance cover, 24/7 service or fixed prices are promised.
+
 ## Guides
 ${guides}
 

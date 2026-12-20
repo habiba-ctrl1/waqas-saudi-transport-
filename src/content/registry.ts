@@ -76,6 +76,7 @@ import { vipWeddingPages, applyVipWedding } from "./vip-wedding-2026-12-17";
 import { crossBorderPhase5Pages, applyCrossBorderPhase5 } from "./cross-border-2026-12-17";
 import { saudiRoutesPhase6Pages, applySaudiRoutesPhase6 } from "./saudi-routes-2026-12-17";
 import { applyCrawlLinks1216 } from "./crawl-links-2026-12-16";
+import { luxuryPages, applyLuxury } from "./heavy/luxury";
 
 export const pages: ServicePage[] = [servicesHub, ...airportPages, ...umrahIntercityPages, ...eventLuxuryChauffeurPages, ...batch2Pages, ...batch3Routes, ...batch4, ...batch5, ...batch6, ...batch7, ...batch8Riyadh, ...batch9RiyadhCrossBorder, ...batch10RiyadhRoutes, ...batch11RiyadhRoutes, ...batch12GapRoutes, ...batch13EasternProvince, ...batch14OriginRoutes, ...batch15CitiesAirports, ...batch16ReverseAlulaRoutes, ...priorityRoutes, ...priorityRoutesB, ...priorityRoutesC, ...priorityRoutesD, ...batch17JeddahRoutes, ...batch18Locations, ...heavyHubAndCars, ...heavyRecovery, ...heavyTrailers, ...heavyMachines, ...heavyCities, madinahToRiyadh, jeddahToAlBaha, alBahaToJeddah];
 
@@ -152,6 +153,9 @@ applyJeddahToAlAhsa(pages);
 // Pass 4 2026-12-14 (./pass4-2026-12-14.ts): car transport Riyadh to Jeddah + 3 distance titles.
 pages.push(...pass4Pages);
 applyPass4(pages);
+// Luxury and exotic car recovery 2026-12-20 (./heavy/luxury.ts): main page + enclosed transport, half-down on hydraulic-satha.
+pages.push(...luxuryPages);
+applyLuxury(pages);
 // Red Sea coast cluster 2026-12-16 (./red-sea-2026-12-16.ts): RSI airport, Umluj, and routes from Madinah, Jeddah and AlUla.
 pages.push(...redSeaPages);
 applyRedSea(pages);

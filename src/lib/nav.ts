@@ -70,7 +70,7 @@ export const navItems: readonly NavItem[] = [
     key: "heavy",
     href: `/${HT}`,
     optional: true,
-    children: [HT, `${HT}/satha-car-recovery`, `${HT}/satha-car-recovery/hydraulic-satha`, `${HT}/truck-recovery`, `${HT}/car-transport-between-cities`, `${HT}/lowbed-transport`, `${HT}/heavy-equipment-transport`, `${HT}/excavator-transport`, `${HT}/wheel-loader-transport`, `${HT}/forklift-transport`, `${HT}/crane-transport`],
+    children: [HT, `${HT}/satha-car-recovery`, `${HT}/satha-car-recovery/hydraulic-satha`, `${HT}/luxury-car-recovery`, `${HT}/luxury-car-recovery/enclosed-car-transport`, `${HT}/truck-recovery`, `${HT}/car-transport-between-cities`, `${HT}/lowbed-transport`, `${HT}/heavy-equipment-transport`, `${HT}/excavator-transport`, `${HT}/wheel-loader-transport`, `${HT}/forklift-transport`, `${HT}/crane-transport`],
   },
   { key: "contact", href: "/#quote", mobileOnly: true },
 ];

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- CSV export is a file download, not a page */
 import Link from "next/link";
 import type { Metadata } from "next";
-import { inquiryCounts, listInquiries } from "@/server/services/inquiry";
+import { inquiryCounts, listInquiries, SERVICE_FILTERS, type ServiceFilter } from "@/server/services/inquiry";
 import { listBoard } from "@/server/services/bookings";
 import { GROUP_LABEL, INQUIRY_STATUSES, STATUS_GROUPS, statusLabel, type StatusGroup } from "@/lib/quotation";
 import { ksaToday } from "@/lib/quotation";
@@ -22,14 +22,18 @@ function waLink(phone: string | null, name: string) {
 }
 
 const GROUPS = Object.keys(STATUS_GROUPS) as StatusGroup[];
+const SERVICE_LABEL: Record<ServiceFilter, string> = { luxury_car_recovery: "Luxury car recovery", heavy: "Heavy transport & satha", passenger: "Passenger transfers" };
+/** Short service tag on each row: luxury and heavy leads stand out from passenger transfers. */
+const serviceTag = (k: string | null) => (k === "luxury_car_recovery" ? "Luxury car recovery" : k?.startsWith("heavy_") ? `Heavy: ${k.slice(6).replace(/_/g, " ")}` : null);
 
-export default async function Inquiries({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; group?: string; page?: string; view?: string }> }) {
+export default async function Inquiries({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; group?: string; page?: string; view?: string; service?: string }> }) {
   const sp = await searchParams;
   const board = sp.view === "board";
   const page = Math.max(Number(sp.page) || 1, 1);
   const status = (INQUIRY_STATUSES as readonly string[]).includes(sp.status ?? "") ? sp.status : undefined;
   const group = GROUPS.includes(sp.group as StatusGroup) ? (sp.group as StatusGroup) : undefined;
   const q = sp.q?.trim().slice(0, 80) || undefined;
+  const service = (SERVICE_FILTERS as readonly string[]).includes(sp.service ?? "") ? (sp.service as ServiceFilter) : undefined;
 
   const head = (
     <div className="page-head">
@@ -51,11 +55,11 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
   }
 
   const [{ rows, total }, counts] = await Promise.all([
-    listInquiries({ q, status, statuses: group ? STATUS_GROUPS[group] : undefined, limit: PAGE, offset: (page - 1) * PAGE }),
+    listInquiries({ q, status, service, statuses: group ? STATUS_GROUPS[group] : undefined, limit: PAGE, offset: (page - 1) * PAGE }),
     inquiryCounts(),
   ]);
   const gc = (g: StatusGroup) => STATUS_GROUPS[g].reduce((a, s) => a + (counts.byStatus[s] ?? 0), 0);
-  const qs = (p: Record<string, string | undefined>) => `?${new URLSearchParams(Object.entries({ q, status, group, page: "1", ...p }).filter(([, v]) => v) as [string, string][])}`;
+  const qs = (p: Record<string, string | undefined>) => `?${new URLSearchParams(Object.entries({ q, status, group, service, page: "1", ...p }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <>
       {head}
@@ -70,6 +74,10 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
           <option value="">Any status</option>
           {INQUIRY_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
         </select>
+        <select name="service" defaultValue={service ?? ""} aria-label="Service">
+          <option value="">Any service</option>
+          {SERVICE_FILTERS.map((f) => <option key={f} value={f}>{SERVICE_LABEL[f]}</option>)}
+        </select>
         <button className="btn soft">Filter</button>
         <a className="btn soft" href="/api/admin/export/"><Icon.download />CSV</a>
       </form>
@@ -83,7 +91,7 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
               <td><Link href={`/admin/inquiries/${r.id}/`}>{r.pickup} → {r.dropoff}</Link>{r.tripType === "round_trip" && <><br /><small>Round trip</small></>}</td>
               <td>{r.pickupDate} {r.pickupTime}</td>
               <td>{r.adults}</td>
-              <td>{r.vehiclePref ?? "—"}</td>
+              <td>{r.vehiclePref ?? "—"}{serviceTag(r.serviceKey) && <><br /><small><b>{serviceTag(r.serviceKey)}</b></small></>}</td>
               <td><StatusBadge status={r.status} /></td>
               <td><RowActions id={r.id} status={r.status} wa={waLink(r.phone, r.name)} /></td>
               <td>{r.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</td>

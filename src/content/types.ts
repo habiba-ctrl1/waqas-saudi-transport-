@@ -24,7 +24,7 @@ export type Copy = {
   faqs: { q: string; a: string }[];
 };
 
-export type Variant = "default" | "luxury" | "event" | "umrah" | "industrial";
+export type Variant = "default" | "luxury" | "event" | "umrah" | "industrial" | "prestige";
 
 export type ServicePage = {
   /** Path without locale or slashes, e.g. "services/airport-transfers/jeddah-airport". */

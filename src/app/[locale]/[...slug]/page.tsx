@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { ServicePageView } from "@/components/ServicePageView";
+import { LuxuryPageView } from "@/components/LuxuryPageView";
 import { getPage, pages, validateRegistry } from "@/content/registry";
 import { routing, type Locale } from "@/i18n/routing";
 import { getImage } from "@/content/images";
@@ -57,5 +58,6 @@ export default async function ContentPage({ params }: { params: Params }) {
   const page = getPage(slug.join("/"));
   if (!page) notFound();
   setRequestLocale(locale);
+  if (page.variant === "prestige") return <LuxuryPageView page={page} locale={locale as Locale} />;
   return <ServicePageView page={page} locale={locale as Locale} />;
 }
