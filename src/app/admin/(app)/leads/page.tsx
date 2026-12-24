@@ -19,6 +19,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
     id: l.id, reference: l.reference, name: l.name, phone: l.phone, email: l.email, pickup: l.pickup, dropoff: l.dropoff, pickupDate: l.pickupDate, pickupTime: l.pickupTime,
     tripType: l.tripType, returnDate: l.returnDate, returnTime: l.returnTime, adults: l.adults, children: l.children, largeBags: l.largeBags, smallBags: l.smallBags, vehiclePref: l.vehiclePref, locale: l.locale,
     heat: l.heat, score: l.score, reasons: l.reasons, next: l.next, canClose: l.canClose, daysToTrip: l.daysToTrip,
+    sorry: l.sorry,
     priceSentAt: l.priceSentAt?.toISOString() ?? null, amount: l.priceSentAmount ?? l.quoted, lastContactAt: l.lastContactAt?.toISOString() ?? null, contactCount: l.contactCount,
   }));
   const tabLink = (b: Bucket) => (

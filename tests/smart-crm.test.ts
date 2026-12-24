@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { areasIn, driverGroup, isCrossBorder, suggestDrivers } from "@/lib/places";
 import { bucketMoney, clientPrice, driverCostInput, profitOf, rankMoney, splitPayment, sumMoney, type MoneyRow } from "@/lib/profit";
-import { triage, type TriageLead } from "@/lib/lead-triage";
-import { leadMessage, waLink } from "@/lib/messages";
+import { sorryFor, triage, type SorryFacts, type TriageLead } from "@/lib/lead-triage";
+import { lateReplyEmail } from "@/server/email/crm-emails";
+import { greetName, leadMessage, waLink } from "@/lib/messages";
 import { sqlClient } from "@/server/db/client";
 import { completeTrip, createManualBooking, customerCounts, listCustomers } from "@/server/services/bookings";
 import { createQuotation, getInquiry, setInquiryStatus, setQuotationStatus } from "@/server/services/crm";
 import { listInquiries } from "@/server/services/inquiry";
-import { closeLeads, logContact, smartInbox, undoPriceSent } from "@/server/services/leads";
+import { closeLeads, logContact, sendSorryEmail, smartInbox, undoPriceSent } from "@/server/services/leads";
 import { moneyRides, moneyRows, setDriverCost } from "@/server/services/money";
 import { listDrivers, saveDriverRecord } from "@/server/services/drivers";
 import { cleanup } from "./helpers";
@@ -96,12 +97,33 @@ describe("smart inbox rules", () => {
   });
 });
 
+describe("who gets the sorry message", () => {
+  const f = (o: Partial<SorryFacts> = {}) => sorryFor({ bucket: "past_silent", source: "website", notes: null, contactCount: 0, status: "new", hadRide: false, hadPrice: false, upcoming: false, sorrySentAt: null, ...o }).state;
+  it("only form customers we never answered, once", () => {
+    expect(f()).toBe("ok");
+    for (const o of [{ hadRide: true }, { hadPrice: true }, { upcoming: true }, { sorrySentAt: new Date() }, { bucket: "past_price" as const }, { bucket: "price" as const }]) expect(f(o)).toBe("no");
+    for (const o of [{ source: "email" }, { contactCount: 1 }, { status: "contacted" }, { notes: "Sent from the route quote form. Ask on WhatsApp for anything not listed" }]) expect(f(o)).toBe("check");
+  });
+});
+
 describe("messages", () => {
   const b = { reference: "RS-1", pickup: "Riyadh", dropoff: "Dubai", pickupDate: "2026-12-26", pickupTime: "10:00", tripType: "one_way", adults: 2, children: 0, largeBags: 1, smallBags: 0 };
   it("carry the price only when it was typed, in the customer's language", () => {
     expect(leadMessage("price", b, { name: "A" }, "900")).toContain("SAR 900");
     expect(leadMessage("price", b, { name: "A" })).not.toContain("SAR");
     expect(leadMessage("past_silent", { ...b, locale: "ar" }, { name: "A" })).toContain("تاريخ جديد");
+  });
+  it("says sorry for the late reply, with our WhatsApp number and a usable greeting", () => {
+    const en = leadMessage("past_silent", { ...b, dropoff: "TBC" }, { name: "Quick quote (WhatsApp)" });
+    expect(en).toMatch(/^Hello, this is RideSaudi\./);
+    expect(en).toContain("+966 53 854 7672");
+    expect(en).not.toMatch(/TBC|Quick quote/);
+    expect(leadMessage("past_price", b, { name: "A" })).not.toMatch(/sorry/i);
+    expect([greetName("مروة – عرض سعر فقط دون حجز: الإجمالي؟"), greetName("Al-Harbi Ali"), greetName("+966 50"), greetName("a@b.co")]).toEqual(["مروة", "Al-Harbi Ali", "", ""]);
+    const mail = lateReplyEmail({ ...b, pickup: "<b>x", locale: "ar" }, "A");
+    expect(mail.html).toContain('dir="rtl"');
+    expect(mail.html).toContain("wa.me/966538547672");
+    expect(mail.html).not.toContain("<b>x");
   });
   it("adds the Saudi code to local numbers", () => {
     expect(waLink("0538547672", "x")).toContain("wa.me/966538547672");
@@ -166,5 +188,18 @@ describe.skipIf(!process.env.CRM_PRO_DB)("smart CRM in the database", () => {
     expect((await listDrivers()).find((d) => d.id === driverId)).toMatchObject({ areas: ["uae"], completed: 1 });
     await setDriverCost(r.id, null, actor);
     expect(await ride()).toMatchObject({ driver: null, profit: null });
+  });
+
+  it("offers the sorry message once per customer and never after a price", async () => {
+    const sorry = async (id: string) => (await smartInbox()).leads.find((l) => l.id === id)?.sorry.state;
+    const a = await make(7, -3), twin = await make(7, -4), priced = await make(8, -3), other = await make(8, -5);
+    await sqlClient()`update inquiries set source = 'website' where id in ${sqlClient()([a.id, twin.id, priced.id, other.id])}`;
+    expect([await sorry(a.id), await sorry(twin.id), await sorry(priced.id)]).toEqual(["ok", "ok", "ok"]);
+    await logContact(priced.id, "price", null, actor);
+    expect([await sorry(priced.id), await sorry(other.id)]).toEqual(["no", "no"]);
+    expect(await sendSorryEmail(priced.id, true, actor)).toMatchObject({ status: "skipped" });
+    await logContact(a.id, "past_silent", null, actor);
+    expect([await sorry(a.id), await sorry(twin.id)]).toEqual(["no", "no"]);
+    await sqlClient()`update inquiries set deleted_at = now() where id in ${sqlClient()([a.id, twin.id, priced.id, other.id])}`;
   });
 });

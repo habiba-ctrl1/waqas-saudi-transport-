@@ -7,13 +7,14 @@ import { contacted, notSent, type LeadResult } from "../../(app)/leads/actions";
 import { Icon } from "../../_ui/icons";
 import { toast } from "../../_ui/ui";
 
-const KIND: Record<LeadMessageKind, string> = { price: "Price", follow: "Follow up", past_price: "Still need a ride?", past_silent: "Sorry, still need a ride?", hello: "Say hello" };
+type Kind = Exclude<LeadMessageKind, "past_silent">;
+const KIND: Record<Kind, string> = { price: "Price", follow: "Follow up", past_price: "Still need a ride?", hello: "Say hello" };
 
 export function SendForm({ id, phone, name, booking, start, open, past, amount: first, fixed }: {
-  id: string; phone: string | null; name: string; booking: MsgBooking; start: LeadMessageKind; open: boolean; past: boolean; amount: string; fixed: string | null;
+  id: string; phone: string | null; name: string; booking: MsgBooking; start: Kind; open: boolean; past: boolean; amount: string; fixed: string | null;
 }) {
   const [pending, run] = useTransition();
-  const [kind, setKind] = useState(start);
+  const [kind, setKind] = useState<Kind>(start);
   const [ar, setAr] = useState(booking.locale === "ar");
   const [amount, setAmount] = useState(first);
   const [edited, setEdited] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export function SendForm({ id, phone, name, booking, start, open, past, amount: 
     const r = await job().catch(() => ({ ok: false, text: "No connection. Try again." }));
     toast(r.text, r.ok ? "ok" : "err"); after(r.ok);
   });
-  const kinds: LeadMessageKind[] = open ? [...new Set<LeadMessageKind>(["price", ...(past ? [start] : ["follow" as const]), "hello"])] : ["hello"];
+  const kinds: Kind[] = open ? [...new Set<Kind>(["price", ...(past ? [start] : ["follow" as const]), "hello"])] : ["hello"];
   return (
     <section className="card rise send-form" style={{ "--i": 1 } as React.CSSProperties}>
       {!fixed && <div className="send-pick">

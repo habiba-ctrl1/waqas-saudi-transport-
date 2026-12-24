@@ -26,7 +26,8 @@ export default async function SendPage({ params, searchParams }: { params: Promi
     ? { ...i, pickup: i.dropoff, dropoff: i.pickup, pickupDate: i.returnDate, pickupTime: i.returnTime ?? "TBC" } : i;
   const past = b.pickupDate < ksaToday();
   const open = ["new", "pending", "quoted"].includes(stageOf(i.status));
-  const kind = !open ? "hello" as const : past ? (i.priceSentAt ? "past_price" as const : "past_silent" as const) : i.priceSentAt ? "follow" as const : "price" as const;
+  // The "sorry, we were late" text is sent only from the Smart inbox, which first checks that nobody answered this customer.
+  const kind = !open ? "hello" as const : past ? (i.priceSentAt ? "past_price" as const : "hello" as const) : i.priceSentAt ? "follow" as const : "price" as const;
   // Only the fields the message needs go to the browser; the driver price stays on the server.
   const booking: MsgBooking = {
     reference: b.reference, pickup: b.pickup, dropoff: b.dropoff, pickupDate: b.pickupDate, pickupTime: b.pickupTime, tripType: b.tripType, returnDate: b.returnDate, returnTime: b.returnTime,
@@ -44,6 +45,7 @@ export default async function SendPage({ params, searchParams }: { params: Promi
         {past && open && <span className="badge lost">Date passed</span>}
         {i.priceSentAt && <span className="badge accepted"><Icon.check />Price already given{i.priceSentAmount ? `: SAR ${Number(i.priceSentAmount).toLocaleString("en-US")}` : ""}</span>}
       </section>
+      {past && open && !i.priceSentAt && !toDriver && <p className="hint">Never answered this customer? Send the sorry message from the <Link href="/admin/leads/?tab=past_silent">Smart inbox</Link>.</p>}
       <SendForm id={i.id} phone={toDriver ? i.driverPhone : c.phone} name={c.name} booking={booking} start={kind} open={open} past={past}
         amount={i.priceSentAmount ? String(Number(i.priceSentAmount)) : ""} fixed={toDriver ? driverMessage(i, c, null) : null} />
       <Toaster />

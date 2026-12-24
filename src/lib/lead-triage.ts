@@ -18,7 +18,7 @@ export const BUCKET_INFO: Record<Bucket, { label: string; hint: string; empty: s
   follow: { label: "Follow up", hint: "They have the price and have been quiet for a day, or your reminder is due.", empty: "Nobody to chase right now." },
   waiting: { label: "Waiting", hint: "Price sent less than a day ago, or you set a reminder for later. Nothing to do yet.", empty: "Nobody is waiting." },
   past_price: { label: "Date passed, price was sent", hint: "The travel date is over. Ask once if they still need a ride, then close.", empty: "Nothing here." },
-  past_silent: { label: "Date passed, no price sent", hint: "The travel date is over and no price is on record. Ask once for a new date, or close them together.", empty: "Nothing here." },
+  past_silent: { label: "Date passed, no price sent", hint: "The travel date is over and we never answered. Say sorry once, by email or WhatsApp, then close them.", empty: "Nothing here." },
 };
 
 export type Heat = "hot" | "warm" | "cold";
@@ -39,7 +39,7 @@ export function triage(l: TriageLead, today: string, now = new Date()): Triage |
     const asked = !!l.lastContactAt && l.lastContactAt.getTime() >= Date.parse(`${l.pickupDate}T00:00:00+03:00`) + DAY;
     const old = -days > 14;
     const next = asked ? (quietDays! >= 2 ? "Asked already, no answer: close it" : "Asked already: give them 2 days")
-      : old ? "Over 2 weeks old: close it, or ask once for a new date" : "Ask once if they still need a ride";
+      : old ? "Over 2 weeks old: one message, or close it" : priced ? "Ask once if they still need a ride" : "Say sorry for the late reply";
     return { bucket: priced ? "past_price" : "past_silent", heat: null, score: 0, reasons: [`Travelled ${-days} day${days === -1 ? "" : "s"} ago`], next, canClose: old || (asked && quietDays! >= 2), daysToTrip: days };
   }
 
@@ -70,6 +70,28 @@ export function triage(l: TriageLead, today: string, now = new Date()): Triage |
     return { ...base, bucket: "follow", next: l.contactCount >= 3 ? "Last try, then close it" : days <= 1 ? "Trip is close: ask for a yes or no now" : "Ask if they want to confirm" };
   }
   return { ...base, bucket: "waiting", next: "Price is with the customer. Check again tomorrow" };
+}
+
+/**
+ * Who may get the "sorry, we saw your message late" text. Only people we never answered: not customers who had a price or
+ * a ride, and nobody twice. "check" means the CRM cannot know (the talk may be on WhatsApp), so staff look first.
+ */
+export type SorryFacts = {
+  bucket: Bucket; source: string; notes: string | null; contactCount: number; status: string;
+  /** Same customer, any enquiry (matched by customer record, phone or email). */
+  hadRide: boolean; hadPrice: boolean; upcoming: boolean; sorrySentAt: Date | null;
+};
+export type Sorry = { state: "ok" | "check" | "no"; why: string };
+export function sorryFor(f: SorryFacts): Sorry {
+  if (f.bucket !== "past_silent") return { state: "no", why: "Only for passed dates without a price" };
+  if (f.sorrySentAt) return { state: "no", why: "Sorry message already sent to this customer" };
+  if (f.hadRide) return { state: "no", why: "This customer has a booking with us" };
+  if (f.hadPrice) return { state: "no", why: "This customer already had a price from us" };
+  if (f.upcoming) return { state: "no", why: "They have a newer trip ahead: send that price instead" };
+  if (f.source !== "website") return { state: "check", why: "Did not come from the website form" };
+  if (/Ask on WhatsApp (for|when)/.test(f.notes ?? "")) return { state: "check", why: "Quick form that opens WhatsApp: look at the chat first" };
+  if (f.contactCount > 0 || f.status !== "new") return { state: "check", why: "We messaged them before: look at the chat first" };
+  return { state: "ok", why: "Website form, no reply on record" };
 }
 
 export type LeadMessageKindFor = "price" | "follow" | "past_price" | "past_silent" | "hello";
