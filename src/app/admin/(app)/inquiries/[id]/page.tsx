@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getInquiry } from "@/server/services/crm";
 import { getSettings } from "@/server/services/settings";
+import { listDrivers } from "@/server/services/drivers";
+import { hasThankYouExtras } from "@/server/email/crm-emails";
+import { dueReminder, hoursBefore, REMINDER_KINDS, REMINDER_LABEL, rideLegs, timeLeft } from "@/lib/reminders";
 import { requireAdmin } from "@/server/auth/session";
 import { fleetCategories, otherVehicleValue } from "@/content/fleet";
 import { addDays, DEFAULT_EXCLUSIONS, DEFAULT_INCLUSIONS, ksaToday, money, paymentLabel, STAGES, stageOf, statusLabel } from "@/lib/quotation";
@@ -26,7 +29,7 @@ function Dl({ rows }: { rows: [string, React.ReactNode][] }) {
 export default async function InquiryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ added?: string; price?: string; pay?: string; vehicle?: string }> }) {
   const me = await requireAdmin();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [d, settings] = await Promise.all([getInquiry(id), getSettings()]);
+  const [d, settings, drivers] = await Promise.all([getInquiry(id), getSettings(), listDrivers({ activeOnly: true })]);
   if (!d) notFound();
   const { inquiry: i, customer: c } = d;
   const today = ksaToday();
@@ -45,6 +48,10 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
   const quote = live.find((q) => q.status === "accepted") ?? live[0] ?? null;
   const paidTotal = d.receipts.filter((r) => !r.voidedAt).reduce((a, r) => a + Number(r.amount), 0);
   const completed = i.status === "completed";
+  const confirmed = stage === "confirmed";
+  const now = new Date();
+  const legs = rideLegs(i);
+  const reviewLink = !!settings.reviewUrl;
   const msgB = { ...i, locale: i.locale };
   const msgC = { name: c.name, phone: c.phone, email: c.email };
   const msgQ = quote ? { amount: quote.amount, currency: quote.currency, vehicle: quote.vehicle, paymentMethod: quote.paymentMethod, reference: quote.reference } : null;
@@ -137,7 +144,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
           <section className="card rise" style={{ "--i": 2 } as React.CSSProperties}>
             <h2><Icon.quote />Quotations ({d.quotes.length})</h2>
             {d.quotes.length === 0 && <p className="muted">No quotation yet.</p>}
-            {d.quotes.map((q) => (
+            {d.quotes.map((q, n) => (
               <div key={q.id} className="quote-item">
                 <div className="quote-head">
                   <b>{q.reference}</b> <span className={`badge q-${q.status}`}>{statusLabel(q.status)}</span>
@@ -145,10 +152,21 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
                 </div>
                 <p className="muted">{q.vehicle} · {paymentLabel(q.paymentMethod)} · valid until {q.validUntil} · created {ksa(q.createdAt)}{q.sentAt ? ` · emailed ${ksa(q.sentAt)} to ${q.sentTo}` : ""}</p>
                 <div className="actions">
-                  <a className="btn soft sm" href={`/api/admin/quotations/${q.id}/pdf/`} target="_blank" rel="noopener">View PDF</a>
+                  <a className="btn soft sm" href={`/api/admin/quotations/${q.id}/pdf/`} target="_blank" rel="noopener">Open PDF</a>
                   <a className="btn soft sm" href={`/api/admin/quotations/${q.id}/pdf/?download=1`}><Icon.download />Download</a>
                   {q.status !== "cancelled" && <SendQuoteButton quotationId={q.id} email={c.email} sent={!!q.sentAt} confirmed={q.status === "accepted"} />}
                 </div>
+                {!["cancelled", "declined"].includes(q.status) && (
+                  <details open={n === 0 && !q.sentAt && !completed}>
+                    <summary><b>{q.sentAt ? "See the PDF" : "Check the PDF before sending"}</b></summary>
+                    <iframe className="pdf-frame" title={`PDF ${q.reference}`} src={`/api/admin/quotations/${q.id}/pdf/?v=${q.updatedAt.getTime()}-${i.updatedAt.getTime()}`} loading="lazy" />
+                    {!q.sentAt && <details>
+                      <summary><Icon.edit /> Correct price, vehicle or payment</summary>
+                      <QuotationForm id={i.id} vehicles={vehicles} d={{ quotationId: q.id, vehicle: q.vehicle, validUntil: q.validUntil < today ? today : q.validUntil, minDate: today, inclusions: q.inclusions ?? "", exclusions: q.exclusions ?? "", notes: q.notes ?? "", amount: String(Number(q.amount)), payment: q.paymentMethod }} />
+                      <p className="hint">Name, route, date and passengers come from the booking: change them with &quot;Edit booking details&quot;.</p>
+                    </details>}
+                  </details>
+                )}
                 {(q.status === "sent" || q.status === "draft") && <QuoteStatusButtons quotationId={q.id} />}
               </div>
             ))}
@@ -157,7 +175,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
               <QuotationForm id={i.id} vehicles={vehicles} d={{
                 vehicle: sp.vehicle && sp.vehicle !== otherVehicleValue ? sp.vehicle : i.vehiclePref && i.vehiclePref !== otherVehicleValue ? i.vehiclePref : "",
                 validUntil: addDays(today, settings.defaultValidDays), minDate: today, inclusions: DEFAULT_INCLUSIONS, exclusions: DEFAULT_EXCLUSIONS,
-                amount: prefillAmount, payment: defaultPay, canEmail: !!c.email,
+                amount: prefillAmount, payment: defaultPay, confirmed,
               }} />
             </details>
           </section>
@@ -183,8 +201,8 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
               <p className="muted">This booking is cancelled.</p>
             ) : (
               <>
-                <p className="muted">When the trip is done and the customer has paid, record it here. This issues the PAID receipt, marks the trip completed and can email the receipt and the thank-you message for you.</p>
-                <CompleteForm id={i.id} quotationId={quote?.id ?? ""} amount={paidTotal > 0 && quote ? String(Math.max(Number(quote.amount) - paidTotal, 0) || "") : prefillAmount} method={quote?.paymentMethod ?? defaultPay} today={today} canEmail={!!c.email} autoSend={settings.autoSendOnComplete} />
+                <p className="muted">When the trip is done and the customer has paid, record it here. One button issues the PAID receipt, marks the trip completed and emails the receipt with your review link.</p>
+                <CompleteForm id={i.id} quotationId={quote?.id ?? ""} amount={paidTotal > 0 && quote ? String(Math.max(Number(quote.amount) - paidTotal, 0) || "") : prefillAmount} method={quote?.paymentMethod ?? defaultPay} today={today} canEmail={!!c.email} autoSend={settings.autoSendOnComplete} reviewLink={reviewLink} thanksExtra={hasThankYouExtras(settings)} />
               </>
             )}
           </section>
@@ -230,8 +248,29 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
 
           <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
             <h2><Icon.car />Driver &amp; vehicle</h2>
-            <DriverForm id={i.id} d={{ driverName: i.driverName ?? "", driverPhone: i.driverPhone ?? "", vehicleModel: i.vehicleModel ?? "", vehiclePlate: i.vehiclePlate ?? "" }} />
+            <DriverForm key={i.updatedAt.getTime()} id={i.id} drivers={drivers} canEmail={!!c.email} d={{ driverId: i.driverId ?? "", driverName: i.driverName ?? "", driverPhone: i.driverPhone ?? "", vehicleModel: i.vehicleModel ?? "", vehiclePlate: i.vehiclePlate ?? "" }} />
           </section>
+
+          {confirmed && (
+            <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
+              <h2><Icon.bell />Ride reminders</h2>
+              {!settings.remindersOn && <p className="err">Reminders are switched off in Settings.</p>}
+              {legs.length === 0 && <p className="muted">Set a pickup date to get reminders.</p>}
+              {legs.map((l) => (
+                <div key={l.leg}>
+                  <p><b>{l.leg === "return" ? "Return ride" : "Ride"} {l.at > now ? timeLeft(l.at, now) : "time has passed"}</b> <span className="muted">{ksa(l.at)}{l.timeKnown ? "" : " (time not set)"}</span></p>
+                  <ul className="plain">
+                    {REMINDER_KINDS.map((k) => {
+                      const r = d.reminders.find((x) => x.leg === l.leg && x.kind === k && x.pickupAt.getTime() === l.at.getTime());
+                      const at = new Date(l.at.getTime() - hoursBefore(k, settings.reminderHours) * 3600_000);
+                      const text = r?.status === "sent" ? `sent ${ksa(r.updatedAt)}` : r?.status === "failed" ? `email failed: ${r.error ?? "unknown"}` : r ? "sending" : dueReminder(l.at, now, settings.reminderHours) === k ? "due now" : at > now ? `on ${ksa(at)}` : "not needed";
+                      return <li key={k}>{k === "hours" ? `${settings.reminderHours} h before` : REMINDER_LABEL[k]}: <span className={r?.status === "failed" ? "err" : "muted"}>{text}</span></li>;
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          )}
 
           {reviewDue && (
             <section className="card rise">

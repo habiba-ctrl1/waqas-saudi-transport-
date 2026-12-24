@@ -33,6 +33,9 @@ export function layout(opts: { title: string; bodyHtml: string; rtl?: boolean })
 export const row = (k: string, v: string | number) =>
   `<tr><td style="padding:6px 12px 6px 0;color:#4a5b70;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0"><b>${esc(v)}</b></td></tr>`;
 
+export const linkButton = (href: string, label: string) =>
+  `<p style="margin:18px 0"><a href="${esc(href)}" style="display:inline-block;background:#0B1F3A;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600">${esc(label)}</a></p>`;
+
 /**
  * Acknowledgement to the customer. States plainly that this is an enquiry, not a confirmed booking,
  * and promises nothing about price, availability or reply time (none are confirmed business facts).
@@ -90,8 +93,8 @@ export function quotationEmail(d: QuoteEmailData): Rendered {
     title: `Quotation ${d.quoteRef}`,
     bodyHtml: `<h2 style="margin:0 0 12px;font-size:18px">Hello ${esc(d.name)}, here is your quotation</h2>
 <table role="presentation" cellpadding="0" cellspacing="0">${rows.map(([k, v]) => row(k, v)).join("")}</table>
-<p>The full quotation, with what is included, is in the attached PDF. It is subject to vehicle availability at the time you confirm.</p>
-<p>To confirm, reply to this email or message us on WhatsApp ${esc(d.whatsapp)} and quote <b>${esc(d.quoteRef)}</b>.</p>`,
+<p>Your quotation is attached as a PDF. It is subject to vehicle availability at the time you confirm.</p>
+<p>To book, reply to this email or message us on WhatsApp ${esc(d.whatsapp)} and quote <b>${esc(d.quoteRef)}</b>.</p>`,
   });
   const text = [`Hello ${d.name}, here is your quotation.`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", "The full quotation is in the attached PDF.", `To confirm, reply to this email or WhatsApp ${d.whatsapp} quoting ${d.quoteRef}.`].join("\n");
   return { subject: `Your RideSaudi quotation ${d.quoteRef} – ${d.pickup} to ${d.dropoff}`, html, text };

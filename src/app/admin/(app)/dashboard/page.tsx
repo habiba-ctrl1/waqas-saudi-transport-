@@ -2,7 +2,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/server/auth/session";
-import { dashboardData } from "@/server/services/bookings";
+import { dashboardData, emailHealth } from "@/server/services/bookings";
+import { upcomingRides } from "@/server/services/reminders";
+import { timeLeft } from "@/lib/reminders";
 import { partnerCounts } from "@/server/services/partners";
 import { STATUS_GROUPS } from "@/lib/quotation";
 import { Icon } from "../../_ui/icons";
@@ -18,7 +20,8 @@ function greeting() {
 
 export default async function Dashboard() {
   const me = await requireAdmin();
-  const [d, pc] = await Promise.all([dashboardData(), partnerCounts().catch(() => ({} as Record<string, number>))]);
+  const now = new Date();
+  const [d, pc, rides, mail] = await Promise.all([dashboardData(), partnerCounts().catch(() => ({} as Record<string, number>)), upcomingRides(14, now), emailHealth()]);
   const sum = (g: keyof typeof STATUS_GROUPS) => STATUS_GROUPS[g].reduce((a, s) => a + (d.byStatus[s] ?? 0), 0);
   const delta = d.revenue.last > 0 ? Math.round(((d.revenue.month - d.revenue.last) / d.revenue.last) * 100) : null;
   const attention = d.followUps.length + d.overdue.length + d.awaiting.length;
@@ -32,6 +35,27 @@ export default async function Dashboard() {
         <div><h1>{greeting()}, {me.name.split(" ")[0]}</h1><p className="sub">{dateText} · Saudi time</p></div>
         <Link href="/admin/inquiries/new/" className="btn"><Icon.plus />Add booking</Link>
       </div>
+
+      {mail?.status === "failed" && (
+        <div className="callout bad" role="alert"><b>Emails are not going out.</b> The last one failed {ksa(mail.createdAt)}. Quotations, receipts and reminders cannot be emailed until the email connection is fixed in Hostinger. Until then, download the PDF and send it on WhatsApp.</div>
+      )}
+
+      <section className="card rise" style={{ marginBottom: 18 }}>
+        <h2><Icon.car />Upcoming rides <span className="badge">{rides.length}</span></h2>
+        {rides.length === 0 ? <p className="muted">No confirmed rides in the next 14 days.</p> : (
+          <ul className="list">
+            {rides.slice(0, 12).map(({ inquiry: b, customer: c, leg, at, timeKnown }) => {
+              const soon = at.getTime() - now.getTime() < 24 * 3600_000;
+              return (
+                <li key={b.id + leg}><Link href={`/admin/inquiries/${b.id}/`} className="row">
+                  <span><b>{leg === "return" ? `${b.dropoff} → ${b.pickup} (return)` : `${b.pickup} → ${b.dropoff}`}</b><small>{c.name} · {ksa(at)}{timeKnown ? "" : " (time not set)"} · {b.vehicleModel || b.vehiclePref || "vehicle not set"}</small></span>
+                  <span className="when"><span className={`badge ${soon ? "q-sent" : ""}`}>{timeLeft(at, now)}</span><br /><small>{b.driverName ? `Driver: ${b.driverName}` : <b className="err">No driver</b>}</small></span>
+                </Link></li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <div className="kpis">
         <div className="card kpi green rise" style={r()}>
@@ -66,8 +90,6 @@ export default async function Dashboard() {
         <section className="card rise" style={r()}>
           <h2><Icon.clock />Today</h2>
           {d.todays.length === 0 ? <p className="muted">No trips today.</p> : <ul className="list">{d.todays.map((t) => <li key={t.id}><TripRow t={t} today={d.today} note={t.driverName ? `driver ${t.driverName}` : "no driver yet"} /></li>)}</ul>}
-          <h3>Next 7 days</h3>
-          {d.upcoming.length === 0 ? <p className="muted">Nothing confirmed yet.</p> : <ul className="list">{d.upcoming.map((t) => <li key={t.id}><TripRow t={t} today={d.today} /></li>)}</ul>}
         </section>
         <section className="card rise" style={r()}>
           <h2><Icon.spark />New requests</h2>

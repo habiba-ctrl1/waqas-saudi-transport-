@@ -23,6 +23,13 @@ export const prettyDate = (ymd: string) => {
   const d = new Date(`${ymd}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? ymd : d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
+/** "18:00" -> "6:00 PM"; anything that is not a time ("TBC") -> "To be confirmed". */
+export const prettyTime = (hm?: string | null) => {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hm ?? "");
+  return m ? `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? "AM" : "PM"}` : "To be confirmed";
+};
+/** Customers know their booking by the number on the quotation (RS-BK-0001); the enquiry number is the fallback. */
+export const bookingRef = (quoteRef: string | null | undefined, inquiryRef: string) => quoteRef?.replace(/-R\d+$/, "") || inquiryRef;
 const bags = (b: MsgBooking) => {
   const n = b.largeBags + b.smallBags;
   return n ? `${n} bag${n === 1 ? "" : "s"}` : "no luggage";

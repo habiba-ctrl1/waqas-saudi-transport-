@@ -11,6 +11,7 @@ const items = [
   { href: "/admin/quotations/", label: "Quotations", icon: Icon.quote },
   { href: "/admin/receipts/", label: "Receipts", icon: Icon.receipt },
   { href: "/admin/customers/", label: "Customers", icon: Icon.users },
+  { href: "/admin/drivers/", label: "Drivers", icon: Icon.car },
   { href: "/admin/partners/", label: "Partners", icon: Icon.truck },
   { href: "/admin/settings/", label: "Settings", icon: Icon.settings },
 ] as const;

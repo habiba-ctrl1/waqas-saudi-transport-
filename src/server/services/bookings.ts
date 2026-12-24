@@ -13,7 +13,7 @@ import { createInquiry, type NewInquiry } from "./inquiry";
 type Actor = { id: string; email: string };
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-const ACTIVE = ["new", "contacted", "waiting_for_details", "checking_availability", "preparing_quotation", "quotation_sent", "follow_up_required", "accepted", "booked"] as const;
+const ACTIVE = ["new", "contacted", "waiting_for_details", "checking_availability", "preparing_quotation", "quotation_sent", "follow_up_required", "accepted", "booked", "driver_assigned"] as const;
 const inList = (col: unknown, values: readonly string[]) => sql`${col}::text in (${sql.join(values.map((v) => sql`${v}`), sql`, `)})`;
 
 /* ----------------------------------------------------------------------------------------------------------------
@@ -24,7 +24,8 @@ export type ManualBooking = NewInquiry & { pastedText?: string; internalNote?: s
 
 /** Adds a booking by hand or from pasted text. The pasted text is kept as an internal note so nothing is lost. */
 export async function createManualBooking(b: ManualBooking, actor: Actor) {
-  const r = await createInquiry({ ...b, source: "manual", phone: b.phone || "", sourcePage: "crm-manual" });
+  // Same phone format as the website form, so a returning customer is recognised however the number was typed.
+  const r = await createInquiry({ ...b, source: "manual", phone: (b.phone || "").replace(/[^\d+]/g, ""), sourcePage: "crm-manual" });
   if (r.duplicate) return r;
   const notes = [b.pastedText ? `Pasted details:\n${b.pastedText}` : "", b.internalNote ?? ""].filter(Boolean);
   await db().transaction(async (tx) => {
@@ -33,6 +34,23 @@ export async function createManualBooking(b: ManualBooking, actor: Actor) {
     await tx.insert(schema.auditLogs).values({ actorId: actor.id, actorEmail: actor.email, action: "inquiry.manual_create", entity: "inquiry", entityId: r.id, after: { reference: r.reference } });
   });
   return r;
+}
+
+/**
+ * Open booking of the same customer for the same day. Website requests are already in the CRM when staff paste the
+ * WhatsApp chat about them, so the form offers to complete that booking instead of adding a second one.
+ */
+export async function findOpenBooking(b: { phone?: string; email?: string; pickupDate: string }) {
+  const digits = (b.phone ?? "").replace(/\D/g, "").slice(-9);
+  const mail = (b.email ?? "").trim().toLowerCase();
+  if (digits.length < 9 && !mail) return null;
+  const [row] = await db().select({ id: schema.inquiries.id, reference: schema.inquiries.reference })
+    .from(schema.inquiries).innerJoin(schema.customers, eq(schema.customers.id, schema.inquiries.customerId))
+    .where(and(isNull(schema.inquiries.deletedAt), eq(schema.inquiries.pickupDate, b.pickupDate), inList(schema.inquiries.status, ACTIVE), or(
+      digits.length === 9 ? sql`right(regexp_replace(coalesce(${schema.customers.phone}, ''), '[^0-9]', '', 'g'), 9) = ${digits}` : undefined,
+      mail ? sql`lower(${schema.customers.email}) = ${mail}` : undefined,
+    ))).orderBy(desc(schema.inquiries.createdAt)).limit(1);
+  return row ?? null;
 }
 
 export type BookingEdit = {
@@ -67,12 +85,21 @@ export async function setFollowUp(id: string, date: string | null, actor: Actor)
   });
 }
 
-export type DriverInfo = { driverName: string | null; driverPhone: string | null; vehicleModel: string | null; vehiclePlate: string | null };
+export type DriverInfo = { driverId?: string | null; driverName: string | null; driverPhone: string | null; vehicleModel: string | null; vehiclePlate: string | null };
+/** Saves the driver on the booking and moves a confirmed booking to "Driver assigned" (or back when the driver is removed). */
 export async function saveDriver(id: string, d: DriverInfo, actor: Actor) {
   await db().transaction(async (tx) => {
-    await tx.update(schema.inquiries).set({ ...d, updatedAt: new Date() }).where(eq(schema.inquiries.id, id));
-    await tx.insert(schema.inquiryActivities).values({ inquiryId: id, actorId: actor.id, type: "driver", summary: `Driver details saved${d.driverName ? `: ${d.driverName}` : ""}` });
+    const [cur] = await tx.select({ status: schema.inquiries.status }).from(schema.inquiries).where(eq(schema.inquiries.id, id)).limit(1).for("update");
+    if (!cur) throw new Error("not_found");
+    const status = d.driverName && (cur.status === "accepted" || cur.status === "booked") ? "driver_assigned" as const
+      : !d.driverName && cur.status === "driver_assigned" ? "booked" as const : cur.status;
+    await tx.update(schema.inquiries).set({ ...d, driverId: d.driverId ?? null, status, updatedAt: new Date() }).where(eq(schema.inquiries.id, id));
+    await tx.insert(schema.inquiryActivities).values({ inquiryId: id, actorId: actor.id, type: "driver", summary: d.driverName ? `Driver assigned: ${d.driverName}` : "Driver removed" });
+    if (status !== cur.status) await tx.insert(schema.inquiryActivities).values({ inquiryId: id, actorId: actor.id, type: "status", summary: `Status: ${cur.status} → ${status}` });
   });
+}
+export async function logDriverEmail(id: string, to: string, actor: Actor) {
+  await db().insert(schema.inquiryActivities).values({ inquiryId: id, actorId: actor.id, type: "driver_email", summary: `Driver details emailed to ${to}` });
 }
 
 /** Soft delete (kept in the database, hidden everywhere). */
@@ -100,6 +127,7 @@ export async function deleteBookingPermanently(id: string, actor: Actor) {
     await tx.delete(schema.quotations).where(eq(schema.quotations.inquiryId, id));
     await tx.delete(schema.inquiryMessages).where(eq(schema.inquiryMessages.inquiryId, id));
     await tx.delete(schema.inquiryActivities).where(eq(schema.inquiryActivities.inquiryId, id));
+    await tx.delete(schema.rideReminders).where(eq(schema.rideReminders.inquiryId, id));
     await tx.delete(schema.inquiries).where(eq(schema.inquiries.id, id));
     await tx.delete(schema.customers).where(and(eq(schema.customers.id, inq.customerId), sql`not exists (select 1 from inquiries i where i.customer_id = ${inq.customerId})`));
     await tx.insert(schema.auditLogs).values({ actorId: actor.id, actorEmail: actor.email, action: "inquiry.purge", entity: "inquiry", entityId: id, before: { reference: inq.reference } });
@@ -223,12 +251,13 @@ export async function listCustomers(opts: { q?: string; limit?: number; offset?:
   const limit = Math.min(opts.limit ?? 30, 100);
   const like = opts.q ? "%" + opts.q + "%" : null;
   const where = and(isNull(schema.customers.deletedAt), like ? sql`(${schema.customers.name} ilike ${like} or ${schema.customers.email} ilike ${like} or ${schema.customers.phone} ilike ${like})` : undefined);
+  // "customers.id" is spelled out: in a single-table select the column helper prints a bare "id", which is ambiguous here.
   const rows = await db().select({
     id: schema.customers.id, name: schema.customers.name, email: schema.customers.email, phone: schema.customers.phone, createdAt: schema.customers.createdAt,
-    bookings: sql<number>`(select count(*)::int from inquiries i where i.customer_id = ${schema.customers.id} and i.deleted_at is null)`,
-    spent: sql<string>`coalesce((select sum(r.amount) from receipts r join inquiries i on i.id = r.inquiry_id where i.customer_id = ${schema.customers.id} and r.voided_at is null), 0)`,
-    lastBookingId: sql<string | null>`(select i.id from inquiries i where i.customer_id = ${schema.customers.id} and i.deleted_at is null order by i.created_at desc limit 1)`,
-    lastRoute: sql<string | null>`(select i.pickup || ' → ' || i.dropoff from inquiries i where i.customer_id = ${schema.customers.id} and i.deleted_at is null order by i.created_at desc limit 1)`,
+    bookings: sql<number>`(select count(*)::int from inquiries i where i.customer_id = customers.id and i.deleted_at is null)`,
+    spent: sql<string>`coalesce((select sum(r.amount) from receipts r join inquiries i on i.id = r.inquiry_id where i.customer_id = customers.id and r.voided_at is null), 0)`,
+    lastBookingId: sql<string | null>`(select i.id from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
+    lastRoute: sql<string | null>`(select i.pickup || ' → ' || i.dropoff from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
   }).from(schema.customers).where(where).orderBy(desc(schema.customers.createdAt)).limit(limit).offset(opts.offset ?? 0);
   const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.customers).where(where);
   return { rows, total: n };
@@ -257,7 +286,7 @@ export async function dashboardData() {
   const trip = (where: ReturnType<typeof and>, order: "asc" | "desc" = "asc", limit = 8) => db().select({
     id: schema.inquiries.id, reference: schema.inquiries.reference, status: schema.inquiries.status, pickup: schema.inquiries.pickup, dropoff: schema.inquiries.dropoff,
     pickupDate: schema.inquiries.pickupDate, pickupTime: schema.inquiries.pickupTime, name: schema.customers.name, phone: schema.customers.phone, followUpAt: schema.inquiries.followUpAt,
-    driverName: schema.inquiries.driverName, vehiclePref: schema.inquiries.vehiclePref, createdAt: schema.inquiries.createdAt,
+    driverName: schema.inquiries.driverName, vehiclePref: schema.inquiries.vehiclePref, tripType: schema.inquiries.tripType, returnDate: schema.inquiries.returnDate, returnTime: schema.inquiries.returnTime, createdAt: schema.inquiries.createdAt,
   }).from(schema.inquiries).innerJoin(schema.customers, eq(schema.customers.id, schema.inquiries.customerId)).where(and(isNull(schema.inquiries.deletedAt), where))
     .orderBy(order === "asc" ? schema.inquiries.pickupDate : desc(schema.inquiries.pickupDate), schema.inquiries.pickupTime).limit(limit);
   const live = inList(schema.inquiries.status, STATUS_GROUPS.confirmed);
@@ -310,8 +339,17 @@ export async function pulse() {
   const [r] = await db().select({
     newCount: sql<number>`count(*) filter (where ${schema.inquiries.status} = 'new')::int`,
     latestId: sql<string | null>`(select id from inquiries where deleted_at is null order by created_at desc limit 1)`,
+    reminderId: sql<string | null>`(select id from ride_reminders where pickup_at > now() order by created_at desc limit 1)`,
+    reminderText: sql<string | null>`(select i.reference || ': ' || i.pickup || ' → ' || i.dropoff from ride_reminders r join inquiries i on i.id = r.inquiry_id where r.pickup_at > now() order by r.created_at desc limit 1)`,
     latestRef: sql<string | null>`(select reference from inquiries where deleted_at is null order by created_at desc limit 1)`,
     latestRoute: sql<string | null>`(select pickup || ' → ' || dropoff from inquiries where deleted_at is null order by created_at desc limit 1)`,
   }).from(schema.inquiries).where(isNull(schema.inquiries.deletedAt));
   return r;
+}
+
+/** Last customer/team email result, so a broken mail connection is shown on the dashboard instead of failing quietly. */
+export async function emailHealth() {
+  const [last] = await db().select({ status: schema.emailLogs.status, error: schema.emailLogs.error, createdAt: schema.emailLogs.createdAt })
+    .from(schema.emailLogs).orderBy(desc(schema.emailLogs.createdAt)).limit(1);
+  return last ?? null;
 }

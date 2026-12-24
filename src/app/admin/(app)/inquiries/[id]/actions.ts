@@ -2,10 +2,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/session";
-import { addNote, createQuotation, getInquiry, getQuotation, logReviewRequest, markQuotationSent, setInquiryStatus, setQuotationStatus } from "@/server/services/crm";
-import { archiveBooking, completeTrip, deleteBookingPermanently, getReceipt, logThankYou, markReceiptSent, saveDriver, setFollowUp, updateBooking, voidReceipt } from "@/server/services/bookings";
+import { addNote, createQuotation, getInquiry, getQuotation, logReviewRequest, markQuotationSent, setCustomerEmail, setInquiryStatus, setQuotationStatus, updateDraftQuotation } from "@/server/services/crm";
+import { archiveBooking, completeTrip, deleteBookingPermanently, getReceipt, logDriverEmail, logThankYou, markReceiptSent, saveDriver, setFollowUp, updateBooking, voidReceipt } from "@/server/services/bookings";
 import { sendQuotationEmail } from "@/server/email/quotation-email";
 import { sendReceiptEmail, sendThankYouEmail } from "@/server/email/crm-emails";
+import { sendDriverDetailsEmail } from "@/server/email/ride-emails";
+import { saveDriverRecord } from "@/server/services/drivers";
+import { bookingRef } from "@/lib/messages";
 import type { SendOutcome } from "@/server/email/send";
 import { checkValidity, INQUIRY_STATUSES, PAYMENT_KEYS, quotationInput } from "@/lib/quotation";
 import { marginFor, RATE_CARD_VERSION, suggestForInquiry } from "@/server/pricing/rate-card";
@@ -88,22 +91,22 @@ export async function saveQuotation(_: ActionState, form: FormData): Promise<Act
     const rate = inq ? suggestForInquiry(inq.inquiry) : null;
     const m = rate ? marginFor(Number(parsed.data.amount), rate) : null;
     const pricing = rate && m ? { rateId: rate.rate.id, rateVersion: RATE_CARD_VERSION, tripType: rate.tripType, vendorCostSar: rate.vendorCostSar, suggestedSar: rate.sellingSar, quotedSar: Number(parsed.data.amount), marginSar: m.marginSar } : undefined;
-    const q = await createQuotation(id.data, parsed.data, me, pricing);
-    let sent = "";
-    if (form.get("sendNow") === "1" && inq) {
-      const b = await getQuotation(q.id);
-      if (!b) sent = " Could not load it to email.";
-      else if (!b.customer.email) sent = " No customer email, so share the PDF on WhatsApp.";
-      else {
-        const r = await sendQuotationEmail(b, { attemptKey: String(form.get("attempt") || Date.now()) });
-        if (r.status === "accepted") await markQuotationSent(b.quote.id, b.customer.email, me);
-        sent = ` ${mailResult("Quotation email", b.customer.email, r)}`;
-      }
+    const confirmed = form.get("confirmed") === "1";
+    const draft = uuid.safeParse(form.get("quotationId"));
+    if (draft.success) {
+      const b = await getQuotation(draft.data);
+      if (!b || b.inquiry.id !== id.data) return fail("Unknown quotation.");
+      const q = await updateDraftQuotation(draft.data, parsed.data, me);
+      revalidatePath(path(id.data));
+      return done(`${q.reference} corrected. Check the PDF again, then send it.`);
     }
+    const q = await createQuotation(id.data, parsed.data, me, pricing);
+    if (confirmed) await setQuotationStatus(q.id, "accepted", me);
     revalidatePath(path(id.data));
-    if (m?.belowCost) return done(`Quotation ${q.reference} created, but the amount is BELOW the vendor cost (${pricing!.vendorCostSar} SAR). Check before sending.${sent}`);
-    return done(`Quotation ${q.reference} created.${sent || " Download the PDF or email it to the customer below."}`);
-  } catch {
+    if (m?.belowCost) return done(`Quotation ${q.reference} created, but the amount is BELOW the vendor cost (${pricing!.vendorCostSar} SAR). Check before sending.`);
+    return done(`Quotation ${q.reference} created. Check the PDF, then press "Send to customer email".`);
+  } catch (e) {
+    if (e instanceof Error && e.message === "not_editable") return fail("This one was already sent. Create a revised quotation instead.");
     return fail("Could not save the quotation.");
   }
 }
@@ -113,9 +116,19 @@ export async function emailQuotation(_: ActionState, form: FormData): Promise<Ac
   const qid = uuid.safeParse(form.get("quotationId"));
   const attempt = z.string().regex(/^[a-z0-9-]{6,40}$/i).safeParse(form.get("attempt"));
   if (!qid.success || !attempt.success) return fail("Unknown quotation.");
-  const b = await getQuotation(qid.data);
+  let b = await getQuotation(qid.data);
   if (!b) return fail("Unknown quotation.");
-  if (!b.customer.email) return fail("This customer gave no email address. Send the PDF on WhatsApp instead.");
+  if (!b.customer.email && form.get("email")) {
+    const typed = z.string().trim().email().max(200).safeParse(form.get("email"));
+    if (!typed.success) return fail("Enter a valid email address.");
+    try {
+      await setCustomerEmail(b.customer.id, b.inquiry.id, typed.data, me);
+    } catch {
+      return fail("Another customer already uses that email. Check it, or correct the booking details.");
+    }
+    b = (await getQuotation(qid.data))!;
+  }
+  if (!b.customer.email) return fail("Type the customer's email first, or send the PDF on WhatsApp.");
   if (b.quote.status === "cancelled") return fail("This quotation is cancelled.");
   const r = await sendQuotationEmail(b, { attemptKey: attempt.data });
   revalidatePath(path(b.inquiry.id));
@@ -208,9 +221,30 @@ export async function saveDriverInfo(_: ActionState, form: FormData): Promise<Ac
   const me = await requireAdmin();
   const id = uuid.safeParse(form.get("id"));
   if (!id.success) return fail("Unknown booking.");
-  await saveDriver(id.data, { driverName: opt(form, "driverName"), driverPhone: opt(form, "driverPhone"), vehicleModel: opt(form, "vehicleModel"), vehiclePlate: opt(form, "vehiclePlate") }, me);
+  const cut = (k: string, n: number) => opt(form, k)?.slice(0, n) ?? null;
+  const d = { driverName: cut("driverName", 120), driverPhone: cut("driverPhone", 40), vehicleModel: cut("vehicleModel", 120), vehiclePlate: cut("vehiclePlate", 30) };
+  if (!d.driverName && (d.driverPhone || form.get("emailCustomer") === "1")) return fail("Enter the driver's name.");
+  const picked = uuid.safeParse(form.get("driverId"));
+  let mail = "";
+  try {
+    let driverId = d.driverName && picked.success ? picked.data : null;
+    if (d.driverName && !driverId && form.get("saveToList") === "1") driverId = await saveDriverRecord(null, { name: d.driverName, phone: d.driverPhone, vehicleModel: d.vehicleModel, vehiclePlate: d.vehiclePlate, notes: null }, me);
+    await saveDriver(id.data, { ...d, driverId }, me);
+    if (form.get("emailCustomer") === "1") {
+      const b = await getInquiry(id.data);
+      if (b) {
+        const ref = bookingRef(b.quotes.find((q) => q.status === "accepted")?.reference ?? b.quotes[0]?.reference, b.inquiry.reference);
+        const r = await sendDriverDetailsEmail(b.inquiry, b.customer, ref, String(Date.now()));
+        if (r.status === "accepted" && b.customer.email) await logDriverEmail(id.data, b.customer.email, me);
+        mail = ` ${mailResult("Driver details email", b.customer.email, r)}`;
+      }
+    }
+  } catch {
+    return fail("Could not save the driver.");
+  }
   revalidatePath(path(id.data));
-  return done("Driver details saved.");
+  const text = `${d.driverName ? `${d.driverName} assigned.` : "Driver removed."}${mail}`;
+  return /FAILED|not sent/.test(mail) ? fail(text) : done(text);
 }
 
 const payment = z.object({
@@ -257,7 +291,8 @@ export async function completeBooking(_: ActionState, form: FormData): Promise<A
     parts.push(mailResult("Thank-you email", to, r));
   }
   revalidatePath(path(id.data));
-  return done(`Trip completed. Receipt ${ref} created. ${parts.join(" ")}`.trim());
+  const summary = `Trip completed. Receipt ${ref} created. ${parts.join(" ")}`.trim();
+  return parts.some((x) => /FAILED|not sent/.test(x)) ? fail(`${summary} Use "Email again" on the receipt.`) : done(summary);
 }
 
 export async function resendReceipt(_: ActionState, form: FormData): Promise<ActionState> {

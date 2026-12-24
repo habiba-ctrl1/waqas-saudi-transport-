@@ -14,7 +14,7 @@ export function SettingsForm({ s, canEdit }: { s: CrmSettings; canEdit: boolean 
     <form action={act} className="col">
       <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: 0, display: "contents" }}>
         <section className="card rise">
-          <h2>Thank-you email link</h2>
+          <h2>Review link and thank-you email</h2>
           <p className="muted">After a trip is completed the customer gets a thank-you email. Add your link here (for example your Trust Wallet link) and it appears as a button. Leave it empty for no button.</p>
           <div className="stack" style={{ marginTop: 0 }}>
             <div className="grid2" style={{ gap: 10 }}>
@@ -22,7 +22,7 @@ export function SettingsForm({ s, canEdit }: { s: CrmSettings; canEdit: boolean 
               <label>Button text<input name="thankYouLinkLabel" defaultValue={s.thankYouLinkLabel} maxLength={60} placeholder="Trust Wallet" /></label>
             </div>
             <label>Extra sentence in the thank-you email (optional)<textarea name="thankYouNote" rows={2} defaultValue={s.thankYouNote} maxLength={600} /></label>
-            <label>Public review link (optional)<input name="reviewUrl" defaultValue={s.reviewUrl} placeholder="https://g.page/r/…" aria-invalid={!!f.reviewUrl} />{err("reviewUrl")}</label>
+            <label>Review link (Trustpilot). It goes out with every receipt as a &quot;Write a review&quot; button<input name="reviewUrl" defaultValue={s.reviewUrl} placeholder="https://www.trustpilot.com/evaluate/…" aria-invalid={!!f.reviewUrl} />{err("reviewUrl")}</label>
           </div>
         </section>
         <section className="card rise" style={{ "--i": 1 } as React.CSSProperties}>
@@ -36,6 +36,17 @@ export function SettingsForm({ s, canEdit }: { s: CrmSettings; canEdit: boolean 
           </div>
         </section>
         <section className="card rise" style={{ "--i": 2 } as React.CSSProperties}>
+          <h2>Ride reminders</h2>
+          <p className="muted">For every confirmed ride you get an email 2 days before, 1 day before and a few hours before the pickup.</p>
+          <div className="stack" style={{ marginTop: 0 }}>
+            <label className="check"><input type="checkbox" name="remindersOn" value="1" defaultChecked={s.remindersOn} />Send ride reminders</label>
+            <div className="grid2" style={{ gap: 10 }}>
+              <label>Send them to<input name="reminderEmails" defaultValue={s.reminderEmails} placeholder="inforidesaudi@gmail.com" aria-invalid={!!f.reminderEmails} />{err("reminderEmails")}<span className="hint">Empty = the ADMIN_NOTIFY_EMAIL address.</span></label>
+              <label>Last reminder, hours before<input name="reminderHours" type="number" min={1} max={12} defaultValue={s.reminderHours} />{err("reminderHours")}</label>
+            </div>
+          </div>
+        </section>
+        <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
           <h2>Quotation defaults</h2>
           <div className="grid2" style={{ gap: 10 }}>
             <label>Valid for (days)<input name="defaultValidDays" type="number" min={1} max={30} defaultValue={s.defaultValidDays} />{err("defaultValidDays")}</label>

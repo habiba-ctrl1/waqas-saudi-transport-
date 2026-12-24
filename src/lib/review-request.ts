@@ -9,7 +9,7 @@ export const REVIEW_ACTIVITY = "review_request";
 
 /** Booked trips whose last travel day (return date for a round trip) is today or earlier. */
 export function reviewRequestDue(i: { status: string; pickupDate: string; returnDate?: string | null }, today: string): boolean {
-  if (i.status !== "booked") return false;
+  if (i.status !== "booked" && i.status !== "driver_assigned") return false;
   const last = i.returnDate && i.returnDate > i.pickupDate ? i.returnDate : i.pickupDate;
   return last <= today;
 }

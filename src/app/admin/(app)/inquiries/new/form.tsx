@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { parseBooking, REQUIRED_FIELDS } from "@/lib/booking-parser";
-import { PAYMENT_METHODS } from "@/lib/quotation";
+import { ksaToday, PAYMENT_METHODS } from "@/lib/quotation";
 import { Icon } from "../../../_ui/icons";
 import { toast } from "../../../_ui/ui";
 import { addBooking, type NewBookingState } from "./actions";
@@ -22,7 +22,7 @@ export function NewBookingForm({ vehicles, defaultPayment }: { vehicles: string[
   const [f, setF] = useState<F>(() => empty(defaultPayment));
   const [pasted, setPasted] = useState("");
   const touched = useRef(new Set<string>());
-  const parsed = useMemo(() => parseBooking(pasted), [pasted]);
+  const parsed = useMemo(() => parseBooking(pasted, ksaToday()), [pasted]);
 
   // Apply what the parser found to every field the user has not typed in by hand.
   useEffect(() => {
@@ -52,11 +52,11 @@ export function NewBookingForm({ vehicles, defaultPayment }: { vehicles: string[
           <p className="muted">Paste a WhatsApp chat, an email or any text. The form on the right fills itself. You can fix anything before saving.</p>
           <div className="paste">
             <label className="sr" htmlFor="pasted">Pasted customer details</label>
-            <textarea id="pasted" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder={"[12/5, 5:31 PM] +966 50 280 5006: من الرياض إلى دبي بتاريخ 2026-12-08 الساعة 09:00 لعدد 1 راكب و2 حقيبة…\n\nor: Name, phone, from Riyadh to Dubai on 8 Dec at 9 am, 1 passenger, SUV"} rows={7} />
+            <textarea id="pasted" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder={"[12/5, 5:31 PM] +966 50 000 0000: من الرياض إلى دبي بتاريخ 2026-12-08 الساعة 09:00 لعدد 1 راكب و2 حقيبة…\n\nor: Name, phone, from Riyadh to Dubai on 8 Dec at 9 am, 1 passenger, SUV"} rows={7} />
             {parsed.found.length > 0 && <div className="detected" aria-live="polite">{parsed.found.map((k) => <span key={k} className="chip found"><Icon.check />{LABEL[k] ?? k}</span>)}</div>}
           </div>
           {pasted.trim() && missing.length > 0 && <p className="hint" style={{ marginTop: 10 }}>Still needed: {missing.map((m) => m.label).join(", ")}. Ask the customer or type it in.</p>}
-          {parsed.reference && <p className="hint">The text mentions {parsed.reference} (the website enquiry). It will be a new manual booking.</p>}
+          {parsed.reference && <p className="hint">The text mentions {parsed.reference} (the website enquiry). If that booking is already here for the same day, you can complete it instead of adding a second one.</p>}
         </section>
         <section className="card rise" style={{ "--i": 1 } as React.CSSProperties}>
           <h2>Notes</h2>
@@ -113,7 +113,17 @@ export function NewBookingForm({ vehicles, defaultPayment }: { vehicles: string[
           <p className="hint">The price pre-fills the quotation on the next screen. Nothing is sent to the customer yet.</p>
           <input type="hidden" name="pastedText" value={pasted} />
           <input type="hidden" name="locale" value={locale} />
-          {state.error && <p className="err" role="alert">{state.error} {state.duplicate && <Link href={`/admin/inquiries/${state.duplicate.id}/`}>Open {state.duplicate.reference}</Link>}</p>}
+          {state.duplicate?.canUpdate ? (
+            <div className="callout warn" role="alert" style={{ marginTop: 12 }}>
+              <b>This customer already has {state.duplicate.reference} for that day.</b> Complete that booking with these details, or add a separate one.
+              <input type="hidden" name="existingId" value={state.duplicate.id} />
+              <div className="actions">
+                <button className="btn sm" name="mode" value="update" disabled={pending}>Update {state.duplicate.reference}</button>
+                <button className="btn soft sm" name="mode" value="new" disabled={pending}>Add as a separate booking</button>
+                <Link className="btn soft sm" href={`/admin/inquiries/${state.duplicate.id}/`}>Open it</Link>
+              </div>
+            </div>
+          ) : state.error && <p className="err" role="alert">{state.error} {state.duplicate && <Link href={`/admin/inquiries/${state.duplicate.id}/`}>Open {state.duplicate.reference}</Link>}</p>}
           <div className="actions"><button className="btn" disabled={pending}>{pending ? "Saving…" : "Save booking"}<Icon.check /></button><Link href="/admin/inquiries/" className="btn soft">Cancel</Link></div>
         </section>
       </div>

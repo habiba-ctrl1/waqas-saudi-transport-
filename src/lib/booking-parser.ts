@@ -40,6 +40,10 @@ const WEEKDAYS: Record<string, number> = {
   "الأحد": 0, "الاحد": 0, "الإثنين": 1, "الاثنين": 1, "الإتنين": 1, "الثلاثاء": 2, "الأربعاء": 3, "الاربعاء": 3, "الخميس": 4, "الجمعة": 5, "السبت": 6,
 };
 const VEHICLES: [RegExp, string][] = [
+  [/\b(?:ford\s*)?taurus\b|توروس|تورس/i, "Ford Taurus"],
+  [/\baccord\b|اكورد|أكورد/i, "Honda Accord"],
+  [/\blexus\s*es\b/i, "Lexus ES"],
+  [/\b(?:mercedes\s*)?s[\s-]?class\b/i, "Mercedes S-Class"],
   [/\b(?:gmc\s*)?yukon\b|يوكن/i, "GMC Yukon"],
   [/\bsuburban\b|سوبربان|سابربان/i, "Chevrolet Suburban"],
   [/\btahoe\b|تاهو/i, "Chevrolet Tahoe"],
@@ -54,6 +58,12 @@ const VEHICLES: [RegExp, string][] = [
   [/\bmini ?bus\b|ميني باص/i, "Minibus"],
   [/\bvan\b|فان/i, "Van"],
 ];
+
+/** Places staff type without capitals ("riyadh to dammam"), including the Roman Urdu "riyadh se dammam". */
+const CITIES = ["riyadh airport", "dammam airport", "jeddah airport", "madinah airport", "medina airport", "bahrain airport", "doha airport", "riyadh", "jeddah", "dammam", "makkah", "mecca", "madinah", "medina",
+  "al khobar", "khobar", "dhahran", "jubail", "al ahsa", "hofuf", "taif", "tabuk", "abha", "khamis mushait", "jazan", "najran", "hail", "buraidah", "qassim", "alula", "al ula", "yanbu", "neom", "hafar al batin",
+  "dubai", "abu dhabi", "sharjah", "doha", "bahrain", "manama", "kuwait", "kuwait city", "muscat", "amman", "aqaba"].sort((a, b) => b.length - a.length).join("|");
+const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => {
@@ -87,7 +97,8 @@ const OWN_SENDERS = /^(ride\s?saudi|ridesaudi|رايد\s?سعودي)/i;
 export function parseBooking(input: string, today = new Date().toISOString().slice(0, 10)): ParsedBooking {
   const found: string[] = [];
   const out: ParsedBooking = { found };
-  const raw = normalizeDigits(input || "").replace(/\r/g, "");
+  // Bullets and WhatsApp bold marks in front of a label ("• Pickup:", "*Name:*") are only decoration.
+  const raw = normalizeDigits(input || "").replace(/\r/g, "").replace(/\*/g, "").replace(/^[ \t]*(?:[•●▪◦‣·]+|[-–](?=\s))[ \t]*/gm, "");
   if (!raw.trim()) return out;
 
   // 1. Split a WhatsApp export into sender + message so "[12/5, 5:31 PM]" is never read as a date or time.
@@ -125,7 +136,7 @@ export function parseBooking(input: string, today = new Date().toISOString().sli
   if (ref) { out.reference = ref[0]; found.push("reference"); }
 
   // 3. Name: "Name: X", "الاسم: X", "my name is X", or the WhatsApp contact name when it is not a number.
-  const nameM = /(?:^|\n)\s*(?:full\s*)?name\s*[:=\-]\s*([^\n,;]{2,60})/i.exec(text) || /(?:الاسم(?:\s*الكامل)?)\s*[:=\-]\s*([^\n,;]{2,60})/.exec(text)
+  const nameM = /(?:^|\n)\s*(?:(?:(?:full|customer|client|guest|passenger)(?:'s)?\s*)?name|customer|client|guest)\s*[:=\-]\s*([^\n,;]{2,60})/i.exec(text) || /(?:الاسم(?:\s*الكامل)?)\s*[:=\-]\s*([^\n,;]{2,60})/.exec(text)
     || /\bmy name is\s+([A-Za-z][A-Za-z .'-]{1,50}?)(?=[,.\n]|\s+and\b|$)/i.exec(text) || /(?:اسمي)\s+([^\n,.؛]{2,40})/.exec(text);
   const contactName = msgs.find((m) => !m.ours && m.sender && !normalizePhone(m.sender))?.sender;
   const name = nameM ? clean(nameM[1]) : contactName ? clean(contactName) : undefined;
@@ -141,7 +152,8 @@ export function parseBooking(input: string, today = new Date().toISOString().sli
     const en = [...text.matchAll(new RegExp(String.raw`\bfrom\s+([A-Za-z][\w .'’/&-]{1,50}?)\s+to\s+([A-Za-z][\w .'’/&-]{1,50}?)` + stop, "gi"))].pop();
     const ar = [...text.matchAll(new RegExp(String.raw`من\s+([^\n,.؛]{2,40}?)\s+(?:إلى|الى)\s+([^\n,.؛]{2,40}?)` + stop, "g"))].pop();
     const plain = [...text.matchAll(new RegExp(String.raw`(?:^|\n|\s)([A-Z][A-Za-z.'’-]+(?:\s[A-Z][A-Za-z.'’-]+){0,3})\s+(?:to|→|->|-)\s+([A-Z][A-Za-z.'’-]+(?:\s[A-Z][A-Za-z.'’-]+){0,3})` + stop, "g"))].pop();
-    const r = en ?? ar ?? plain;
+    const known = [...text.matchAll(new RegExp(String.raw`\b(${CITIES})\s+(?:to|se|→|->|-)\s+(${CITIES})\b`, "gi"))].pop();
+    const r = en ?? ar ?? plain ?? (known ? [known[0], titleCase(known[1]), titleCase(known[2])] : undefined);
     if (r) { pickup ||= clean(r[1]); dropoff ||= clean(r[2]); }
   }
   if (pickup) { out.pickup = pickup; found.push("pickup"); }
@@ -158,7 +170,7 @@ export function parseBooking(input: string, today = new Date().toISOString().sli
     let y = iso(year, mo, +m[1]); if (y && !m[3] && y < today) y = iso(year + 1, mo, +m[1]);
     push(m.index!, y);
   }
-  for (const m of text.matchAll(new RegExp(String.raw`\b(${monthNames})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(20\d{2}))?`, "gi"))) {
+  for (const m of text.matchAll(new RegExp(String.raw`\b(${monthNames})[a-z]*\.?\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:\s*,?\s*(20\d{2}))?`, "gi"))) {
     const mo = MONTHS[m[1].toLowerCase()]; const year = m[3] ? +m[3] : +today.slice(0, 4);
     let y = iso(year, mo, +m[2]); if (y && !m[3] && y < today) y = iso(year + 1, mo, +m[2]);
     push(m.index!, y);
@@ -168,6 +180,7 @@ export function parseBooking(input: string, today = new Date().toISOString().sli
     const w = (m[1] || m[2]).toLowerCase();
     push(m.index!, /^(today|tonight|اليوم|الليلة)$/.test(w) ? today : /^(day after tomorrow|بعد غد)$/.test(w) ? addDays(today, 2) : addDays(today, 1));
   }
+  for (const m of text.matchAll(/\b(aaj|kal|parso(?:n)?)\b/gi)) push(m.index!, addDays(today, { a: 0, k: 1, p: 2 }[m[1][0].toLowerCase() as "a" | "k" | "p"]));
   const wdNames = Object.keys(WEEKDAYS).join("|");
   for (const m of text.matchAll(new RegExp(String.raw`(?:^|[\s,(])(?:next\s+|on\s+|يوم\s+)?(${wdNames})(?=[\s,.)!?؟]|$)`, "gi"))) {
     const dow = WEEKDAYS[m[1].toLowerCase()];
@@ -190,6 +203,11 @@ export function parseBooking(input: string, today = new Date().toISOString().sli
   for (const m of noDateDigits.matchAll(new RegExp(String.raw`(?<![\d.])(\d{1,2})[:.](\d{2})` + merid, "gi"))) { const v = hm(+m[1], +m[2], m[3]); if (v) times.push({ at: m.index!, hm: v }); }
   for (const m of noDateDigits.matchAll(new RegExp(String.raw`(?<![\d:.])(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.|صباحا|صباحًا|صباحاً|مساء|مساءً|مساءا|ظهرا|عصرا|ليلا|فجرا)(?![A-Za-z؀-ۿ])`, "gi"))) { const v = hm(+m[1], 0, m[2]); if (v) times.push({ at: m.index!, hm: v }); }
   for (const m of noDateDigits.matchAll(new RegExp(String.raw`(?:الساعة|\bat\b|\bby\b)\s*(\d{1,2})(?![\d:.])` + merid, "gi"))) { const v = hm(+m[1], 0, m[2]); if (v) times.push({ at: m.index!, hm: v }); }
+  for (const m of noDateDigits.matchAll(/(?:\b(subah|savere|dopahar|dopehar|shaam|sham|raat)\s+)?(?:ko\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*baje/gi)) {
+    const part = (m[1] ?? "").toLowerCase(), h = +m[2];
+    const mer = m[4] || (/^(subah|savere)$/.test(part) ? "am" : /^(sham|shaam|dopahar|dopehar)$/.test(part) ? "pm" : part === "raat" ? (h === 12 || h < 5 ? "am" : "pm") : undefined);
+    const v = hm(h, +(m[3] ?? 0), mer); if (v) times.push({ at: m.index! + m[0].length, hm: v });
+  }
   times.sort((a, b) => a.at - b.at);
   if (times.length) { out.time = times[times.length - 1].hm; found.push("time"); }
 
@@ -198,13 +216,18 @@ export function parseBooking(input: string, today = new Date().toISOString().sli
   const paxAlt = /(?:passengers?|pax|persons?|people|adults?|عدد(?: الركاب)?|لعدد)\s*[:=\-]?\s*(\d{1,2})\b/i.exec(text);
   if (pax) { out.adults = +pax[1]; found.push("adults"); } else if (paxAlt) { out.adults = +paxAlt[1]; found.push("adults"); }
   const bags = [...text.matchAll(/(\d{1,2})\s*(?:bags?|luggage|suitcases?|حقيبة|حقائب|شنط|شنطة|شنطه)/gi)].pop();
-  if (bags) { out.bags = +bags[1]; found.push("bags"); }
+  const bagsAlt = /(?:bags?|luggage|suitcases?|الحقائب)\s*[:=\-]\s*(\d{1,2})\b/i.exec(text);
+  if (bagsAlt) { out.bags = +bagsAlt[1]; found.push("bags"); } else if (bags) { out.bags = +bags[1]; found.push("bags"); }
   if (/round\s*-?\s*trip|return\s+(?:trip|journey|ticket)|ذهاب\s*(?:و|ثم)?\s*عودة|ذهاب وإياب|رايح جاي/i.test(text)) { out.tripType = "round_trip"; found.push("tripType"); }
   else if (/one\s*-?\s*way|ذهاب فقط|اتجاه واحد/i.test(text)) { out.tripType = "one_way"; found.push("tripType"); }
   let vAt = -1;
   for (const [re, label] of VEHICLES) for (const m of text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))) if (m.index! >= vAt) { vAt = m.index!; out.vehicle = label; }
+  const vehicleLine = labelled(/(?:^|\n)\s*(?:vehicle|car)(?:\s*(?:type|model))?\s*[:=\-]\s*([^\n]{2,60})/i);
+  if (!out.vehicle && vehicleLine && !/^(?:any|not sure|tbc|n\/a)/i.test(vehicleLine)) out.vehicle = vehicleLine;
   if (out.vehicle) found.push("vehicle");
   const price = [...allText.matchAll(/(\d[\d,]{2,8}(?:\.\d{1,2})?)\s*(?:sar|sr|s\.r\.?|riyals?|ريال|﷼)|(?:sar|sr)\s*(\d[\d,]{2,8}(?:\.\d{1,2})?)/gi)].pop();
+  const priceAlt = /\b(?:price|fare|rate|total|cost)\s*[:=\-]?\s*(\d[\d,]{2,8}(?:\.\d{1,2})?)\b(?!\s*km)/i.exec(allText);
+  if (!price && priceAlt) { out.price = priceAlt[1].replace(/,/g, ""); found.push("price"); }
   if (price) { out.price = (price[1] || price[2]).replace(/,/g, ""); found.push("price"); }
 
   return out;

@@ -1,8 +1,9 @@
 import "server-only";
-import { Document, Image, Page, renderToBuffer, Text, View } from "@react-pdf/renderer";
-import { CONTACT } from "@/config/contact";
+import { renderToBuffer, Text, View } from "@react-pdf/renderer";
+import { bookingRef } from "@/lib/messages";
 import { money, paymentReceiptLabel } from "@/lib/quotation";
-import { bagText, fmtDate, lines, logoData, registerFonts, Row, s } from "./quotation";
+import { lines, registerFonts } from "./base";
+import { Section, Ticket, TONE } from "./ticket";
 import type { ReceiptBundle } from "../services/bookings";
 
 /**
@@ -20,72 +21,19 @@ export type ReceiptPdfData = {
   vehicle?: string | null;
 };
 
-const GREEN = "#15803d";
-
 export function ReceiptDoc({ d }: { d: ReceiptPdfData }) {
   const { receipt: r, inquiry: i, customer: c } = d;
-  const pax = [i.adults ? `${i.adults} adult${i.adults === 1 ? "" : "s"}` : "", i.children ? `${i.children} ${i.children === 1 ? "child" : "children"}` : "", i.infants ? `${i.infants} infant${i.infants === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
-  const riyadh = (x: Date) => x.toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh", day: "numeric", month: "long", year: "numeric" });
   return (
-    <Document title={`RideSaudi receipt ${r.reference}`} author="RideSaudi" subject={`Receipt for booking ${i.reference}`}>
-      <Page size="A4" style={s.page}>
-        <View style={s.head}>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
-          {logoData() ? <Image src={{ data: logoData()!, format: "png" }} style={s.logo} /> : <Text style={s.title}>RideSaudi</Text>}
-          <View style={s.headRight}>
-            <Text style={s.title}>RECEIPT</Text>
-            <Text style={s.sub}>{r.reference}</Text>
-          </View>
-        </View>
-        <View style={s.body}>
-          <View style={s.meta}>
-            <View style={s.metaBox}>
-              <Text style={s.label}>Customer</Text>
-              <Text style={s.value}>{c.name}</Text>
-              {c.email ? <Text>{c.email}</Text> : null}
-              {c.phone ? <Text>{c.phone}</Text> : null}
-            </View>
-            <View style={[s.metaBox, { alignItems: "flex-end" }]}>
-              <Text style={s.label}>Payment date</Text>
-              <Text style={s.value}>{riyadh(r.paidAt)}</Text>
-              <Text style={[s.label, { marginTop: 4 }]}>Booking reference</Text>
-              <Text>{i.reference}</Text>
-              {r.quotationRef ? <><Text style={[s.label, { marginTop: 4 }]}>Quotation</Text><Text>{r.quotationRef}</Text></> : null}
-            </View>
-          </View>
-
-          <Text style={s.h}>Journey</Text>
-          <Row k="Pickup" v={i.pickup} />
-          <Row k="Destination" v={i.dropoff} />
-          <Row k="Travel date" v={`${fmtDate(i.pickupDate)}${i.pickupTime ? `, ${i.pickupTime}` : ""}`} />
-          <Row k="Trip type" v={i.tripType === "round_trip" ? "Round trip" : "One way"} />
-          {i.tripType === "round_trip" ? <Row k="Return" v={`${fmtDate(i.returnDate)}${i.returnTime ? `, ${i.returnTime}` : ""}`} /> : null}
-          <Row k="Flight" v={i.flightNo} />
-          <Row k="Passengers" v={pax} />
-          <Row k="Luggage" v={bagText(i.largeBags, i.smallBags)} />
-          <Row k="Vehicle" v={d.vehicle} />
-
-          <View style={s.price} wrap={false}>
-            <View>
-              <Text style={s.label}>Amount paid · {paymentReceiptLabel(r.method)}</Text>
-              <Text style={{ color: "#5b6678", fontSize: 9 }}>Total for the journey, private vehicle with driver</Text>
-            </View>
-            <Text style={s.priceAmt}>{money(r.amount, r.currency)}</Text>
-          </View>
-
-          <View wrap={false} style={{ alignSelf: "flex-end", marginTop: 22, marginRight: 24, transform: "rotate(-10deg)", borderWidth: 4, borderColor: GREEN, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 6, opacity: 0.88 }}>
-            <Text style={{ color: GREEN, fontSize: 38, fontWeight: 700, letterSpacing: 4 }}>PAID</Text>
-          </View>
-
-          {lines(r.note).length ? <><Text style={s.h}>Notes</Text>{lines(r.note).map((x, k) => <Text key={k} style={{ marginBottom: 3 }}>{x}</Text>)}</> : null}
-          <Text style={{ marginTop: 14, color: "#5b6678" }}>Thank you for travelling with RideSaudi.</Text>
-        </View>
-        <View style={s.foot} fixed>
-          <Text>RideSaudi · {CONTACT.website.replace(/^https?:\/\//, "").replace(/\/$/, "")} · {CONTACT.email} · WhatsApp {CONTACT.whatsappDisplay}</Text>
-          <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
-        </View>
-      </Page>
-    </Document>
+    <Ticket
+      pdfTitle={`RideSaudi receipt ${r.reference}`} title="Receipt" status="Payment received" tone={TONE.green}
+      reference={bookingRef(r.quotationRef, i.reference)} dateLabel="Receipt number" date={r.reference}
+      trip={i} customer={c} vehicle={d.vehicle} payment={paymentReceiptLabel(r.method)}
+      totalLabel="Amount paid" amount={money(r.amount, r.currency)}
+      amountNote={`Paid on ${r.paidAt.toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh", day: "numeric", month: "long", year: "numeric" })}. Thank you for travelling with RideSaudi.`}
+      stamp="PAID"
+    >
+      {lines(r.note).length ? <View style={{ marginTop: 14 }} wrap={false}><Section t="Notes" />{lines(r.note).map((x, k) => <Text key={k} style={{ marginBottom: 3 }}>{x}</Text>)}</View> : null}
+    </Ticket>
   );
 }
 

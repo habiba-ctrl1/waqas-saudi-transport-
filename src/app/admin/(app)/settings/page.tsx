@@ -25,7 +25,7 @@ export default async function Settings() {
               <div><dt>Replies go to</dt><dd>{cfg.replyTo ?? "—"}</dd></div>
               <div><dt>Staff copy (server)</dt><dd>{cfg.adminTo.join(", ") || "—"}</dd></div>
             </dl>
-            <p className="hint">Gmail is connected with an app password set in Vercel (EMAIL_PROVIDER, SMTP_USERNAME, SMTP_PASSWORD). The password is never shown here.</p>
+            <p className="hint">The connection is set in Hostinger, under the app&apos;s environment variables (EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM). Keys are never shown here.</p>
           </section>
           <section className="card rise" style={{ "--i": 1 } as React.CSSProperties}>
             <h2>Business</h2>

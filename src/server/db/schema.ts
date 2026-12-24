@@ -13,7 +13,7 @@ export const contactMethod = pgEnum("contact_method", ["whatsapp", "phone", "ema
 export const inquirySource = pgEnum("inquiry_source", ["website", "whatsapp_ai", "manual", "email", "phone"]);
 export const inquiryStatus = pgEnum("inquiry_status", [
   "new", "contacted", "waiting_for_details", "checking_availability", "preparing_quotation",
-  "quotation_sent", "follow_up_required", "accepted", "booked", "lost", "cancelled", "completed",
+  "quotation_sent", "follow_up_required", "accepted", "booked", "driver_assigned", "lost", "cancelled", "completed",
 ]);
 export const tripType = pgEnum("trip_type", ["one_way", "round_trip", "multi_stop"]);
 export const messageChannel = pgEnum("message_channel", ["web", "whatsapp", "email", "note"]);
@@ -52,6 +52,19 @@ export const customers = pgTable("customers", {
   index("customers_phone_idx").on(t.phone),
 ]).enableRLS();
 
+/** Drivers the team works with (2026-12-24). A booking keeps its own copy of the details, so later edits never rewrite history. */
+export const drivers = pgTable("drivers", {
+  id: id(),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  vehicleModel: text("vehicle_model"),
+  vehiclePlate: text("vehicle_plate"),
+  notes: text("notes"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("drivers_active_name_idx").on(t.active, t.name)]).enableRLS();
+
 export const inquiries = pgTable("inquiries", {
   id: id(),
   reference: text("reference").notNull(),
@@ -82,6 +95,7 @@ export const inquiries = pgTable("inquiries", {
   customerNotes: text("customer_notes"),
   /** CRM Pro (2026-12-09): follow-up reminder, assigned driver / vehicle (for the driver message), completion time. */
   followUpAt: text("follow_up_at"),             // YYYY-MM-DD (Saudi date)
+  driverId: uuid("driver_id").references(() => drivers.id, { onDelete: "set null" }),
   driverName: text("driver_name"),
   driverPhone: text("driver_phone"),
   vehicleModel: text("vehicle_model"),
@@ -181,7 +195,7 @@ export const rateLimits = pgTable("rate_limits", {
 /**
  * Quotations (booking system, 2026-11-27). Prices are only ever entered by staff after checking availability and
  * supplier cost: nothing on the public site reads this table. One inquiry can have several quotations (revisions);
- * the reference is QT-YYMM-NNNN from `counters`.
+ * the reference is RS-BK-NNNN (revisions -R2, -R3) from `counters`.
  */
 export const quotationStatus = pgEnum("quotation_status", ["draft", "sent", "accepted", "declined", "expired", "cancelled"]);
 
@@ -234,6 +248,28 @@ export const receipts = pgTable("receipts", {
   index("receipts_inquiry_idx").on(t.inquiryId, t.createdAt),
   index("receipts_paid_idx").on(t.paidAt.desc()),
   check("receipts_amount_chk", sql`${t.amount} > 0`),
+]).enableRLS();
+
+/**
+ * Ride reminders sent to the team (2026-12-24). One row per booking, leg, kind and pickup moment: moving the ride to
+ * another time gives it fresh reminders, and a cron overlap can never send the same one twice.
+ */
+export const rideReminders = pgTable("ride_reminders", {
+  id: id(),
+  inquiryId: uuid("inquiry_id").notNull().references(() => inquiries.id, { onDelete: "cascade" }),
+  leg: text("leg").notNull(),
+  kind: text("kind").notNull(),
+  pickupAt: timestamp("pickup_at", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("sending"),   // sending | sent | failed
+  attempts: integer("attempts").notNull().default(1),
+  sentTo: text("sent_to"),
+  error: text("error"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("ride_reminders_uq").on(t.inquiryId, t.leg, t.kind, t.pickupAt),
+  index("ride_reminders_created_idx").on(t.createdAt.desc()),
+  check("ride_reminders_status_chk", sql`${t.status} in ('sending','sent','failed')`),
 ]).enableRLS();
 
 /** Partner network tables live in their own file (see partner-schema.ts). */

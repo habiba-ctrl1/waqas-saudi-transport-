@@ -68,7 +68,7 @@ export const STATUS_GROUPS = {
   new: ["new"],
   pending: ["contacted", "waiting_for_details", "checking_availability", "preparing_quotation"],
   quoted: ["quotation_sent", "follow_up_required"],
-  confirmed: ["accepted", "booked"],
+  confirmed: ["accepted", "booked", "driver_assigned"],
   completed: ["completed"],
   cancelled: ["lost", "cancelled"],
 } as const;
@@ -78,7 +78,7 @@ export const GROUP_LABEL: Record<StatusGroup, string> = {
 };
 export const INQUIRY_STATUSES = [
   "new", "contacted", "waiting_for_details", "checking_availability", "preparing_quotation",
-  "quotation_sent", "follow_up_required", "accepted", "booked", "completed", "lost", "cancelled",
+  "quotation_sent", "follow_up_required", "accepted", "booked", "driver_assigned", "completed", "lost", "cancelled",
 ] as const;
 export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
 export const statusLabel = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());

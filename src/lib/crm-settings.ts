@@ -22,6 +22,10 @@ export const crmSettingsInput = z.object({
   bccEmails: emailList,
   defaultValidDays: z.coerce.number().int().min(1).max(30),
   defaultPayment: z.enum(PAYMENT_KEYS),
+  /** Ride reminders to the team: on/off, who gets them (empty = ADMIN_NOTIFY_EMAIL) and how many hours before the last one goes. */
+  remindersOn: z.boolean(),
+  reminderEmails: emailList,
+  reminderHours: z.coerce.number().int().min(1).max(12),
   /** Send the receipt and the thank-you email by themselves when a trip is completed. */
   autoSendOnComplete: z.boolean(),
 });
@@ -35,6 +39,9 @@ export const DEFAULT_SETTINGS: CrmSettings = {
   bccEmails: "",
   defaultValidDays: 2,
   defaultPayment: "cash",
+  remindersOn: true,
+  reminderEmails: "",
+  reminderHours: 3,
   autoSendOnComplete: true,
 };
 

@@ -45,16 +45,15 @@ export function NoteForm({ id }: { id: string }) {
   );
 }
 
-type QuoteDefaults = { vehicle: string; validUntil: string; minDate: string; inclusions: string; exclusions: string; amount?: string; payment: string; canEmail: boolean };
+type QuoteDefaults = { quotationId?: string; notes?: string; confirmed?: boolean; vehicle: string; validUntil: string; minDate: string; inclusions: string; exclusions: string; amount?: string; payment: string };
 
 export function QuotationForm({ id, d, vehicles }: { id: string; d: QuoteDefaults; vehicles: string[] }) {
   const [s, act, pending] = useActionState(saveQuotation, {});
-  const [attempt] = useState(() => crypto.randomUUID());
   const f = s.fields ?? {};
   return (
     <form action={act} className="quote-form" key={s.ok ? s.at : "form"}>
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="attempt" value={attempt} />
+      {d.quotationId && <input type="hidden" name="quotationId" value={d.quotationId} />}
       <label>Vehicle *
         <input name="vehicle" list="vehicles" defaultValue={d.vehicle} required maxLength={120} aria-invalid={!!f.vehicle} />
         <datalist id="vehicles">{vehicles.map((v) => <option key={v} value={v} />)}</datalist>
@@ -79,14 +78,15 @@ export function QuotationForm({ id, d, vehicles }: { id: string; d: QuoteDefault
         <div className="stack">
           <label>Included (one per line, leave empty to hide)<textarea name="inclusions" rows={3} defaultValue={d.inclusions} maxLength={2000} /></label>
           <label>Not included (one per line, leave empty to hide)<textarea name="exclusions" rows={2} defaultValue={d.exclusions} maxLength={2000} /></label>
-          <label>Notes for the customer (shown in the PDF)<textarea name="notes" rows={2} maxLength={2000} /></label>
+          <label>Notes for the customer (shown in the PDF)<textarea name="notes" rows={2} defaultValue={d.notes} maxLength={2000} /></label>
         </div>
       </details>
       <p className="hint">{d.amount ? "Amount pre-filled. " : ""}Enter the price only after checking availability and the supplier cost. It is never shown on the public site.</p>
+      {!d.quotationId && <label className="check"><input type="checkbox" name="confirmed" value="1" defaultChecked={d.confirmed} />The customer already said yes: make it a Booking Confirmation</label>}
       <div className="actions">
-        {d.canEmail && <button className="btn" name="sendNow" value="1" disabled={pending}><Icon.mail />{pending ? "Working…" : "Create & email PDF"}</button>}
-        <button className="btn soft" disabled={pending}>{pending ? "Saving…" : "Create only"}</button>
+        <button className="btn" disabled={pending}><Icon.quote />{pending ? "Saving…" : d.quotationId ? "Save correction" : "Create quotation"}</button>
       </div>
+      {!d.quotationId && <p className="hint">Nothing is sent yet. You check the PDF first, then send it.</p>}
       <Msg s={s} />
     </form>
   );
@@ -96,12 +96,12 @@ export function SendQuoteButton({ quotationId, email, sent, confirmed = false }:
   const what = confirmed ? "booking confirmation" : "quotation";
   const [attempt] = useState(() => crypto.randomUUID());
   const [s, act, pending] = useActionState(emailQuotation, {});
-  if (!email) return <span className="hint">No customer email: share the PDF on WhatsApp.</span>;
   return (
-    <form action={act} className="inline" onSubmit={(e) => { if (!confirm(`${sent ? "Send again" : "Send"} this ${what} to ${email}?`)) e.preventDefault(); }}>
+    <form action={act} className="inline" onSubmit={(e) => { const to = email ?? String(new FormData(e.currentTarget).get("email") ?? ""); if (!confirm(`${sent ? "Send again" : "Send"} this ${what} to ${to}?`)) e.preventDefault(); }}>
+      {!email && <input name="email" type="email" required maxLength={200} placeholder="Customer's email" aria-label="Customer's email" style={{ minWidth: 190, flex: 1 }} />}
       <input type="hidden" name="quotationId" value={quotationId} />
       <input type="hidden" name="attempt" value={attempt} />
-      <button className="btn" disabled={pending || !!s.ok}><Icon.mail />{pending ? "Sending…" : confirmed ? (sent ? "Email confirmation again" : "Email booking confirmation") : sent ? "Email again" : "Email to customer"}</button>
+      <button className="btn" disabled={pending || !!s.ok}><Icon.mail />{pending ? "Sending…" : sent ? "Send again" : "Send to customer email"}</button>
       <Msg s={s} />
     </form>
   );
@@ -199,28 +199,45 @@ export function FollowUpForm({ id, value }: { id: string; value: string }) {
   );
 }
 
-export function DriverForm({ id, d }: { id: string; d: { driverName: string; driverPhone: string; vehicleModel: string; vehiclePlate: string } }) {
+type DriverFields = { driverId: string; driverName: string; driverPhone: string; vehicleModel: string; vehiclePlate: string };
+export type DriverOption = { id: string; name: string; phone: string | null; vehicleModel: string | null; vehiclePlate: string | null };
+
+export function DriverForm({ id, d, drivers, canEmail }: { id: string; d: DriverFields; drivers: DriverOption[]; canEmail: boolean }) {
   const [s, act, pending] = useActionState(saveDriverInfo, {});
+  const [v, setV] = useState(d);
+  const set = (k: keyof DriverFields) => (e: React.ChangeEvent<HTMLInputElement>) => { const value = e.currentTarget.value; setV((x) => ({ ...x, [k]: value, ...(k === "driverName" ? { driverId: "" } : {}) })); };
+  const pick = (did: string) => {
+    const o = drivers.find((x) => x.id === did);
+    setV(o ? { driverId: o.id, driverName: o.name, driverPhone: o.phone ?? "", vehicleModel: o.vehicleModel ?? "", vehiclePlate: o.vehiclePlate ?? "" } : { driverId: "", driverName: "", driverPhone: "", vehicleModel: "", vehiclePlate: "" });
+  };
   return (
     <form action={act} className="stack" style={{ marginTop: 0 }}>
       <input type="hidden" name="id" value={id} />
+      <label>Choose a driver
+        <select name="driverId" value={v.driverId} onChange={(e) => pick(e.target.value)}>
+          <option value="">{drivers.length ? "Not in the list / no driver" : "No saved drivers yet"}</option>
+          {drivers.map((o) => <option key={o.id} value={o.id}>{o.name}{o.vehicleModel ? ` (${o.vehicleModel})` : ""}</option>)}
+        </select>
+      </label>
       <div className="grid2" style={{ gap: 10 }}>
-        <label>Driver name<input name="driverName" defaultValue={d.driverName} maxLength={120} /></label>
-        <label>Driver phone<input name="driverPhone" defaultValue={d.driverPhone} inputMode="tel" maxLength={40} /></label>
-        <label>Car model<input name="vehicleModel" defaultValue={d.vehicleModel} maxLength={120} placeholder="GMC Suburban 2023" /></label>
-        <label>Plate<input name="vehiclePlate" defaultValue={d.vehiclePlate} maxLength={30} /></label>
+        <label>Driver name<input name="driverName" value={v.driverName} onChange={set("driverName")} maxLength={120} /></label>
+        <label>Driver phone<input name="driverPhone" value={v.driverPhone} onChange={set("driverPhone")} inputMode="tel" maxLength={40} /></label>
+        <label>Car model<input name="vehicleModel" value={v.vehicleModel} onChange={set("vehicleModel")} maxLength={120} placeholder="GMC Suburban 2023" /></label>
+        <label>Plate<input name="vehiclePlate" value={v.vehiclePlate} onChange={set("vehiclePlate")} maxLength={30} /></label>
       </div>
-      <div className="actions" style={{ marginTop: 0 }}><button className="btn soft" disabled={pending}>Save driver</button></div>
+      {v.driverName && !v.driverId && <label className="check"><input type="checkbox" name="saveToList" value="1" defaultChecked={!d.driverName} />Save this driver to my Drivers list</label>}
+      {canEmail && v.driverName && <label className="check"><input type="checkbox" name="emailCustomer" value="1" />Email the driver details to the customer</label>}
+      <div className="actions" style={{ marginTop: 0 }}><button className="btn soft" disabled={pending}>{pending ? "Saving…" : v.driverName ? "Assign driver" : "Save"}</button></div>
       <Msg s={s} />
     </form>
   );
 }
 
-export function CompleteForm({ id, quotationId, amount, method, today, canEmail, autoSend }: { id: string; quotationId: string; amount: string; method: string; today: string; canEmail: boolean; autoSend: boolean }) {
+export function CompleteForm({ id, quotationId, amount, method, today, canEmail, autoSend, reviewLink, thanksExtra }: { id: string; quotationId: string; amount: string; method: string; today: string; canEmail: boolean; autoSend: boolean; reviewLink: boolean; thanksExtra: boolean }) {
   const [s, act, pending] = useActionState(completeBooking, {});
   const f = s.fields ?? {};
   return (
-    <form action={act} className="stack" style={{ marginTop: 0 }} onSubmit={(e) => { if (!confirm("Record this payment, issue the PAID receipt and mark the trip completed?")) e.preventDefault(); }}>
+    <form action={act} className="stack" style={{ marginTop: 0 }} onSubmit={(e) => { if (!confirm("Record this payment, issue the PAID receipt and mark the trip completed? Ticked emails go to the customer now.")) e.preventDefault(); }}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="quotationId" value={quotationId} />
       <div className="grid3">
@@ -229,10 +246,11 @@ export function CompleteForm({ id, quotationId, amount, method, today, canEmail,
         <label>Payment date<input name="paidOn" type="date" defaultValue={today} max={today} required /><Err f={f} k="paidOn" /></label>
       </div>
       <label>Receipt note (optional, shown on the receipt)<input name="note" maxLength={500} /></label>
-      <label className="check"><input type="checkbox" name="sendReceipt" value="1" defaultChecked={canEmail && autoSend} disabled={!canEmail} />Email the PAID receipt PDF to the customer</label>
-      <label className="check"><input type="checkbox" name="sendThanks" value="1" defaultChecked={canEmail && autoSend} disabled={!canEmail} />Send the thank-you email (with your link)</label>
+      <label className="check"><input type="checkbox" name="sendReceipt" value="1" defaultChecked={canEmail && autoSend} disabled={!canEmail} />Email the PAID receipt PDF to the customer{reviewLink ? ", with your review link" : ""}</label>
+      <label className="check"><input type="checkbox" name="sendThanks" value="1" defaultChecked={canEmail && autoSend && thanksExtra} disabled={!canEmail} />Also send the separate thank-you email</label>
+      {!reviewLink && <p className="hint">No review link yet. Add your Trustpilot link in Settings and it goes out with every receipt.</p>}
       {!canEmail && <p className="hint">This customer has no email. The receipt is still created; download the PDF and send it on WhatsApp.</p>}
-      <div className="actions" style={{ marginTop: 0 }}><button className="btn wa" disabled={pending}><Icon.check />{pending ? "Completing…" : "Mark completed & issue receipt"}</button></div>
+      <div className="actions" style={{ marginTop: 0 }}><button className="btn wa" disabled={pending}><Icon.check />{pending ? "Completing…" : canEmail ? "Mark completed & send receipt to customer" : "Mark completed & create receipt"}</button></div>
       <Msg s={s} />
     </form>
   );

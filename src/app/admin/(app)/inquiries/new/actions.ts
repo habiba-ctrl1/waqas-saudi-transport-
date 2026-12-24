@@ -2,9 +2,10 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/session";
-import { createManualBooking } from "@/server/services/bookings";
+import { createManualBooking, findOpenBooking, updateBooking } from "@/server/services/bookings";
+import { addNote, getInquiry } from "@/server/services/crm";
 
-export type NewBookingState = { error?: string; fields?: Record<string, string>; duplicate?: { id: string; reference: string } };
+export type NewBookingState = { error?: string; fields?: Record<string, string>; duplicate?: { id: string; reference: string; canUpdate?: boolean } };
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
 const hm = z.string().regex(/^\d{2}:\d{2}$/, "Enter a time like 09:00");
@@ -46,7 +47,27 @@ export async function addBooking(_: NewBookingState, form: FormData): Promise<Ne
   if (!d.phone && !d.email) return { error: "Add a phone number or an email so you can reach the customer.", fields: { phone: "Phone or email needed" } };
   if (d.tripType === "round_trip" && (!d.returnDate || d.returnDate < d.pickupDate)) return { error: "Choose a return date on or after the pickup date.", fields: { returnDate: "Return date needed" } };
   let id: string;
+  const mode = form.get("mode");
   try {
+    if (mode === "update") {
+      const existing = z.string().uuid().safeParse(form.get("existingId"));
+      const cur = existing.success ? await getInquiry(existing.data) : null;
+      // Only the booking that really matches this customer and day may be changed from here.
+      const match = await findOpenBooking(d);
+      if (!cur || match?.id !== cur.inquiry.id) return { error: "That booking has changed. Open it and edit it there." };
+      const i = cur.inquiry;
+      await updateBooking(i.id, {
+        name: d.name, email: d.email || cur.customer.email, phone: d.phone || cur.customer.phone, pickup: d.pickup, dropoff: d.dropoff, pickupDate: d.pickupDate, pickupTime: d.pickupTime,
+        tripType: d.tripType, returnDate: d.returnDate || null, returnTime: d.returnTime || null, adults: d.adults, children: d.children, largeBags: d.largeBags, smallBags: d.smallBags,
+        vehiclePref: d.vehiclePref || i.vehiclePref, flightNo: d.flightNo || i.flightNo, customerNotes: d.customerNotes || i.customerNotes,
+      }, me);
+      if (d.pastedText.trim()) await addNote(i.id, `Pasted details:\n${d.pastedText.trim()}`.slice(0, 8000), me);
+      id = i.id;
+    } else {
+    if (mode !== "new") {
+      const open = await findOpenBooking(d);
+      if (open) return { error: `This customer already has ${open.reference} for that day.`, duplicate: { ...open, canUpdate: true } };
+    }
     const r = await createManualBooking({
       name: d.name, phone: d.phone, email: d.email || undefined, pickup: d.pickup, dropoff: d.dropoff, pickupDate: d.pickupDate, pickupTime: d.pickupTime,
       tripType: d.tripType, returnDate: d.returnDate || undefined, returnTime: d.returnTime || undefined, adults: d.adults, children: d.children,
@@ -55,6 +76,7 @@ export async function addBooking(_: NewBookingState, form: FormData): Promise<Ne
     }, me);
     if (r.duplicate) return { error: `This looks like a booking you already added (${r.reference}).`, duplicate: { id: r.id, reference: r.reference } };
     id = r.id;
+    }
   } catch {
     return { error: "Could not save the booking. Please try again." };
   }

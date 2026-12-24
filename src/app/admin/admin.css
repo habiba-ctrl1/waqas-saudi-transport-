@@ -85,7 +85,7 @@ input[aria-invalid=true],.invalid{border-color:var(--bad)}
 .badge.new{background:var(--okbg);color:#14532d}
 .badge.lost,.badge.cancelled,.badge.q-cancelled,.badge.q-declined,.badge.p-rejected,.badge.p-suspended{background:var(--badbg);color:#7f1d1d}
 .badge.quotation_sent,.badge.q-sent,.badge.follow_up_required,.badge.p-documents_required{background:var(--warnbg);color:#78350f}
-.badge.accepted,.badge.booked,.badge.q-accepted,.badge.p-approved{background:var(--okbg);color:#14532d}
+.badge.accepted,.badge.booked,.badge.driver_assigned,.badge.q-accepted,.badge.p-approved{background:var(--okbg);color:#14532d}
 .badge.completed{background:#ede9fe;color:#5b21b6}
 .badge.p-new{background:var(--infobg);color:var(--info)}
 .badge.big{font-size:13px;padding:6px 14px}
@@ -220,3 +220,8 @@ details[open] summary{margin-bottom:6px}
   .detail,.grid2,.grid3{grid-template-columns:1fr}.dl div{grid-template-columns:1fr;gap:0}.stepper li{font-size:11px}
 }
 @media(max-width:520px){.grid4{grid-template-columns:1fr}.two{grid-template-columns:1fr}h1{font-size:22px}}
+
+/* ---------- booking flow (2026-12-24) ---------- */
+.callout.bad{background:var(--badbg);color:#7f1d1d;border-color:#fecaca;margin-bottom:18px}
+.pdf-frame{display:block;width:100%;height:min(78vh,860px);border:1px solid #dbe3ee;border-radius:10px;background:#f1f5f9;margin:10px 0}
+.grid2>label,.grid3>label{min-width:0}.grid2 input,.grid3 input,.grid2 select,.grid3 select{min-width:0;width:100%;box-sizing:border-box}.grid3 input,.grid3 select{padding-inline:10px}

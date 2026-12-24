@@ -77,6 +77,7 @@ export function LivePulse({ initialNew }: { initialNew: number }) {
   const router = useRouter();
   const [count, setCount] = useState(initialNew);
   const latest = useRef<string | null | undefined>(undefined);
+  const reminder = useRef<string | null | undefined>(undefined);
   const [live, setLive] = useState(true);
   useEffect(() => {
     let stop = false;
@@ -85,7 +86,7 @@ export function LivePulse({ initialNew }: { initialNew: number }) {
       try {
         const r = await fetch("/api/admin/pulse", { cache: "no-store" });
         if (!r.ok) { setLive(false); return; }
-        const d = (await r.json()) as { newCount: number; latestId: string | null; latestRef: string | null; latestRoute: string | null };
+        const d = (await r.json()) as { newCount: number; latestId: string | null; latestRef: string | null; latestRoute: string | null; reminderId: string | null; reminderText: string | null };
         if (stop) return;
         setLive(true); setCount(d.newCount);
         if (latest.current !== undefined && d.latestId && d.latestId !== latest.current) {
@@ -93,6 +94,11 @@ export function LivePulse({ initialNew }: { initialNew: number }) {
           router.refresh();
         }
         latest.current = d.latestId;
+        if (reminder.current !== undefined && d.reminderId && d.reminderId !== reminder.current) {
+          toast(`Ride reminder ${d.reminderText}`, "info");
+          router.refresh();
+        }
+        reminder.current = d.reminderId;
       } catch { setLive(false); }
     };
     poll();
@@ -118,6 +124,7 @@ const ACTIONS: Hit[] = [
   { href: "/admin/receipts/", title: "Receipts", sub: "Payments received" },
   { href: "/admin/quotations/", title: "Quotations", sub: "All quotations sent" },
   { href: "/admin/customers/", title: "Customers", sub: "Everyone who booked" },
+  { href: "/admin/drivers/", title: "Drivers", sub: "Names, phones and cars" },
   { href: "/admin/settings/", title: "Settings", sub: "Links, copies and defaults" },
 ];
 export function CommandPalette() {

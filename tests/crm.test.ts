@@ -72,7 +72,7 @@ describe("booking -> CRM -> quotation", () => {
 
   it("creates a quotation, moves the inquiry to preparing_quotation and renders the PDF", async () => {
     const q = await createQuotation(inquiryId, { vehicle: "GMC Yukon", amount: "1450", currency: "SAR", validUntil: "2030-04-01", paymentMethod: "cash", inclusions: "Private vehicle with driver", exclusions: "", notes: "" }, actor);
-    expect(q.reference).toMatch(/^QT-\d{4}-\d{4}$/);
+    expect(q.reference).toMatch(/^RS-BK-\d{4}$/);
     quoteId = q.id;
     const d = await getInquiry(inquiryId);
     expect(d?.inquiry.status).toBe("preparing_quotation");

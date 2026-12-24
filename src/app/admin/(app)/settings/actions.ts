@@ -11,7 +11,7 @@ export async function saveCrmSettings(_: SettingsState, form: FormData): Promise
   const p = crmSettingsInput.safeParse({
     thankYouLinkUrl: form.get("thankYouLinkUrl") ?? "", thankYouLinkLabel: form.get("thankYouLinkLabel") ?? "", thankYouNote: form.get("thankYouNote") ?? "",
     reviewUrl: form.get("reviewUrl") ?? "", bccEmails: form.get("bccEmails") ?? "", defaultValidDays: form.get("defaultValidDays") ?? 2,
-    defaultPayment: form.get("defaultPayment") ?? "cash", autoSendOnComplete: form.get("autoSendOnComplete") === "1",
+    defaultPayment: form.get("defaultPayment") ?? "cash", remindersOn: form.get("remindersOn") === "1", reminderEmails: form.get("reminderEmails") ?? "", reminderHours: form.get("reminderHours") ?? 3, autoSendOnComplete: form.get("autoSendOnComplete") === "1",
   });
   if (!p.success) {
     const fields: Record<string, string> = {};
