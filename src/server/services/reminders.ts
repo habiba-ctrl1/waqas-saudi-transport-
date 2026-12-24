@@ -49,7 +49,7 @@ export async function runRideReminders(now = new Date(), send: typeof sendRideRe
         .onConflictDoUpdate({
           target: [schema.rideReminders.inquiryId, schema.rideReminders.leg, schema.rideReminders.kind, schema.rideReminders.pickupAt],
           set: { status: "sending", attempts: sql`${schema.rideReminders.attempts} + 1`, updatedAt: sql`now()` },
-          setWhere: sql`${schema.rideReminders.status} <> 'sent' and ${schema.rideReminders.updatedAt} < now() - make_interval(secs => ${RETRY_MS / 1000})`,
+          setWhere: sql`${schema.rideReminders.status} <> 'sent' and ${schema.rideReminders.updatedAt} < now() - make_interval(secs => case when ${schema.rideReminders.attempts} < 3 then ${RETRY_MS / 1000}::int else 3500 end)`, // after 3 failures: about once an hour,
         }).returning();
       if (!claim) continue;
       result.due++;

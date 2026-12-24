@@ -134,6 +134,10 @@ describe.skipIf(!process.env.CRM_PRO_DB)("booking flow in the database", () => {
     await runRideReminders(new Date(), send);
     expect(mine()).toHaveLength(1);
     await sqlClient()`update ride_reminders set updated_at = now() - interval '10 minutes' where inquiry_id = ${r.id}`;
+    await sqlClient()`update ride_reminders set attempts = 3 where inquiry_id = ${r.id}`;
+    await runRideReminders(new Date(), send);
+    expect(mine()).toHaveLength(1);
+    await sqlClient()`update ride_reminders set attempts = 1 where inquiry_id = ${r.id}`;
     ok = true;
     await runRideReminders(new Date(), send);
     await sqlClient()`update ride_reminders set updated_at = now() - interval '1 hour' where inquiry_id = ${r.id}`;
