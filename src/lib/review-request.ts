@@ -20,11 +20,11 @@ export function reviewRequestMessage({ name, locale, reviewsUrl }: { name: strin
   const n = firstName(name);
   if (locale === "ar") {
     return reviewsUrl
-      ? `شكرًا لسفرك مع RideSaudi يا ${n}. إن كانت الرحلة جيدة فإن تقييمًا قصيرًا يساعد عائلات أخرى على إيجادنا: ${reviewsUrl} وإن لم يكن شيء على ما يرام فرد علينا هنا وسنصلحه.`
+      ? `شكرًا لسفرك مع RideSaudi يا ${n}. تقييم قصير وصادق يساعد عائلات أخرى على الاختيار: ${reviewsUrl} وإن لم يكن شيء على ما يرام فرد علينا هنا وسنصلحه.`
       : `شكرًا لسفرك مع RideSaudi يا ${n}. كيف كانت الرحلة؟ رأيك يهمنا، وإن لم يكن شيء على ما يرام فرد علينا هنا وسنصلحه.`;
   }
   return reviewsUrl
-    ? `Thank you for travelling with RideSaudi, ${n}. If the trip went well, a short review helps other families find us: ${reviewsUrl} If anything was not right, reply here and we will fix it.`
+    ? `Thank you for travelling with RideSaudi, ${n}. A short, honest review helps other families choose: ${reviewsUrl} If anything was not right, reply here and we will fix it.`
     : `Thank you for travelling with RideSaudi, ${n}. How was the trip? Your feedback helps us, and if anything was not right, reply here and we will fix it.`;
 }
 

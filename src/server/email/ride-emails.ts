@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/site";
 import type { schema } from "../db/client";
 import { copyRecipients } from "./crm-emails";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
-import { esc, layout, linkButton, row, type Rendered } from "./templates";
+import { details, esc, layout, linkButton, type Rendered } from "./templates";
 
 type Inquiry = typeof schema.inquiries.$inferSelect;
 type Customer = typeof schema.customers.$inferSelect;
@@ -30,9 +30,9 @@ export function rideReminderEmail({ inquiry: i, customer: c, leg, kind, now }: R
   const drv = i.driverName ? waLink(i.driverPhone, driverMessage(i, c, null)) : null;
   const warn = i.driverName ? "" : `<p style="background:#fef3c7;color:#78350f;padding:10px 14px;border-radius:6px"><b>No driver is assigned.</b> Open the booking and choose one.</p>`;
   const html = layout({
-    title: "Ride reminder",
-    bodyHtml: `<h2 style="margin:0 0 12px;font-size:18px">${kind === "hours" ? "Ride starting soon" : "Upcoming ride"}: ${leg.timeKnown ? esc(left) : esc(date)}</h2>${warn}
-<table role="presentation" cellpadding="0" cellspacing="0">${rows.map(([k, v]) => row(k, v)).join("")}</table>
+    internal: true, title: "Ride reminder",
+    bodyHtml: `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">${kind === "hours" ? "Ride starting soon" : "Upcoming ride"}: ${leg.timeKnown ? esc(left) : esc(date)}</h2>${warn}
+${details(rows)}
 ${linkButton(crm, "Open the booking")}
 <p>${[wa ? `<a href="${esc(wa)}">WhatsApp the customer</a>` : "", drv ? `<a href="${esc(drv)}">WhatsApp the driver</a>` : ""].filter(Boolean).join(" &nbsp;·&nbsp; ")}</p>`,
   });
@@ -50,14 +50,14 @@ export function driverDetailsEmail(i: Inquiry, c: Pick<Customer, "name">, bookin
   const when = `${prettyDate(i.pickupDate)}, ${prettyTime(i.pickupTime)}`;
   const rows: [string, string][] = [["Booking", bookingRef], ["Ride", `${i.pickup} to ${i.dropoff}`], ["Pickup", when], ["Driver", i.driverName || "-"],
     ...(i.driverPhone ? [["Driver's phone", i.driverPhone] as [string, string]] : []), ...(i.vehicleModel ? [["Vehicle", i.vehicleModel] as [string, string]] : []), ...(i.vehiclePlate ? [["Plate", i.vehiclePlate] as [string, string]] : [])];
-  const en = `<h2 style="margin:0 0 12px;font-size:18px">Hello ${esc(c.name)}, your driver is assigned</h2>
-<table role="presentation" cellpadding="0" cellspacing="0">${rows.map(([k, v]) => row(k, v)).join("")}</table>
+  const en = `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(c.name)}, your driver is assigned</h2>
+${details(rows)}
 <p>For any change, message us on WhatsApp <span dir="ltr">+${CONTACT.whatsapp}</span> and quote <b>${esc(bookingRef)}</b>.</p>`;
   const ar = i.locale === "ar";
   const rowsAr: [string, string][] = [["رقم الحجز", bookingRef], ["الرحلة", `${i.pickup} إلى ${i.dropoff}`], ["الموعد", `${i.pickupDate} ${i.pickupTime}`], ["السائق", i.driverName || "-"],
     ...(i.driverPhone ? [["جوال السائق", i.driverPhone] as [string, string]] : []), ...(i.vehicleModel ? [["المركبة", i.vehicleModel] as [string, string]] : []), ...(i.vehiclePlate ? [["اللوحة", i.vehiclePlate] as [string, string]] : [])];
-  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:18px">مرحبًا ${esc(c.name)}، تم تعيين السائق لرحلتك</h2>
-<table role="presentation" cellpadding="0" cellspacing="0">${rowsAr.map(([k, v]) => row(k, v)).join("")}</table>
+  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(c.name)}، تم تعيين السائق لرحلتك</h2>
+${details(rowsAr)}
 <p>لأي تعديل راسلنا على واتساب <span dir="ltr">+${CONTACT.whatsapp}</span> مع ذكر الرقم ${esc(bookingRef)}.</p></div>`;
   const text = [...(ar ? [`مرحبًا ${c.name}، تم تعيين السائق لرحلتك.`, ...rowsAr.map(([k, v]) => `${k}: ${v}`), "", "----------", ""] : []),
     `Hello ${c.name}, your driver is assigned.`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", `For any change, WhatsApp +${CONTACT.whatsapp} quoting ${bookingRef}.`].join("\n");

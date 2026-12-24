@@ -1,14 +1,16 @@
 import "server-only";
+import { and, eq } from "drizzle-orm";
 import { CONTACT } from "@/config/contact";
 import { money, paymentReceiptLabel } from "@/lib/quotation";
 import { splitEmails } from "@/lib/crm-settings";
 import { SITE_URL } from "@/lib/site";
+import { db, schema } from "../db/client";
 import { receiptFilename, receiptPdfData, renderReceiptPdf } from "../pdf/receipt";
 import type { ReceiptBundle } from "../services/bookings";
 import { getSettings } from "../services/settings";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
 import { bookingRef } from "@/lib/messages";
-import { esc, layout, linkButton as button, row, type Rendered } from "./templates";
+import { details, esc, layout, linkButton as button, type Rendered } from "./templates";
 
 /** Staff copy: BCC from the CRM settings, else the ADMIN_NOTIFY_EMAIL address. Never the customer's own address twice. */
 export async function copyRecipients(to: string): Promise<string[]> {
@@ -18,17 +20,26 @@ export async function copyRecipients(to: string): Promise<string[]> {
   return list.filter((e) => { const k = e.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
+/** Trustpilot invites each customer once per booking: only until one receipt email for that booking has been accepted. */
+async function trustpilotCopy(address: string, inquiryId: string): Promise<string[]> {
+  if (!address) return [];
+  const [sent] = await db().select({ id: schema.emailLogs.id }).from(schema.emailLogs)
+    .innerJoin(schema.receipts, eq(schema.receipts.id, schema.emailLogs.relatedId))
+    .where(and(eq(schema.emailLogs.template, "receipt"), eq(schema.receipts.inquiryId, inquiryId), eq(schema.emailLogs.status, "accepted"))).limit(1);
+  return sent ? [] : [address];
+}
+
 const firstName = (n: string) => n.trim().split(/\s+/)[0] || n.trim();
 
 export function receiptEmail(d: { name: string; receiptRef: string; bookingRef: string; pickup: string; dropoff: string; amount: string; method: string; locale?: string | null; reviewUrl?: string | null }): Rendered {
   const ar = d.locale === "ar";
   const rowsEn: [string, string][] = [["Receipt", d.receiptRef], ["Booking", d.bookingRef], ["From", d.pickup], ["To", d.dropoff], ["Amount paid", d.amount], ["Payment", d.method]];
   const rowsAr: [string, string][] = [["رقم الإيصال", d.receiptRef], ["رقم الحجز", d.bookingRef], ["من", d.pickup], ["إلى", d.dropoff], ["المبلغ المدفوع", d.amount], ["طريقة الدفع", d.method]];
-  const en = `<h2 style="margin:0 0 12px;font-size:18px">Hello ${esc(d.name)}, here is your receipt</h2>
-<table role="presentation" cellpadding="0" cellspacing="0">${rowsEn.map(([k, v]) => row(k, v)).join("")}</table>
+  const en = `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(d.name)}, here is your receipt</h2>
+${details(rowsEn)}
 <p>Your PAID receipt is attached as a PDF. Thank you for travelling with RideSaudi.</p>${d.reviewUrl ? `<p>How was your ride? A short review helps other travellers.</p>${button(d.reviewUrl, "Write a review")}` : ""}`;
-  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:18px">مرحبًا ${esc(d.name)}، هذا إيصال الدفع الخاص بك</h2>
-<table role="presentation" cellpadding="0" cellspacing="0">${rowsAr.map(([k, v]) => row(k, v)).join("")}</table>
+  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(d.name)}، هذا إيصال الدفع الخاص بك</h2>
+${details(rowsAr)}
 <p>إيصال الدفع (مدفوع) مرفق بصيغة PDF. شكرًا لسفرك مع RideSaudi.</p>${d.reviewUrl ? `<p>كيف كانت رحلتك؟ تقييم قصير يساعد مسافرين آخرين.</p>${button(d.reviewUrl, "اكتب تقييمك")}` : ""}</div>`;
   const html = layout({ title: `Receipt ${d.receiptRef}`, bodyHtml: ar ? `${arb}<hr style="border:0;border-top:1px solid #dde3ec;margin:20px 0">${en}` : en });
   const text = [
@@ -41,13 +52,13 @@ export function receiptEmail(d: { name: string; receiptRef: string; bookingRef: 
 export function thankYouEmail(d: { name: string; bookingRef: string; locale?: string | null; link?: { url: string; label: string } | null; note?: string; reviewUrl?: string | null }): Rendered {
   const ar = d.locale === "ar";
   const n = esc(firstName(d.name));
-  const en = `<h2 style="margin:0 0 12px;font-size:18px">Thank you, ${n}</h2>
+  const en = `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Thank you, ${n}</h2>
 <p>It was a pleasure to take you on your trip (booking ${esc(d.bookingRef)}). We hope it went well.</p>
 ${d.note ? `<p>${esc(d.note).replace(/\n/g, "<br>")}</p>` : ""}${d.link ? button(d.link.url, d.link.label) : ""}
 ${d.reviewUrl ? `<p>If you have a minute, a short review helps other travellers find us: <a href="${esc(d.reviewUrl)}">${esc(d.reviewUrl)}</a></p>` : "<p>If anything was not right, just reply to this email and we will fix it.</p>"}
 <p>Need another ride? Message us on WhatsApp <span dir="ltr">${esc(CONTACT.whatsappDisplay)}</span> or visit <a href="${esc(SITE_URL)}">${esc(SITE_URL.replace(/^https?:\/\//, ""))}</a>.</p>
 <p>Kind regards,<br>RideSaudi</p>`;
-  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:18px">شكرًا لك ${n}</h2>
+  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">شكرًا لك ${n}</h2>
 <p>سعدنا بخدمتك في رحلتك (رقم الحجز ${esc(d.bookingRef)}). نتمنى أنها كانت رحلة ممتازة.</p>
 ${d.note ? `<p>${esc(d.note).replace(/\n/g, "<br>")}</p>` : ""}${d.link ? button(d.link.url, d.link.label) : ""}
 ${d.reviewUrl ? `<p>إن كان لديك دقيقة، تقييم قصير يساعد مسافرين آخرين على إيجادنا: <a href="${esc(d.reviewUrl)}">${esc(d.reviewUrl)}</a></p>` : "<p>إن لم يكن شيء على ما يرام، رد على هذه الرسالة وسنصلحه.</p>"}
@@ -70,13 +81,14 @@ export async function sendReceiptEmail(b: ReceiptBundle, opts: { attemptKey: str
   if (!to) return { status: "skipped", reason: "customer has no email address" };
   const cfg = emailConfig();
   if (cfg.provider === "none") return { status: "skipped", reason: "EMAIL_PROVIDER is not configured" };
+  const s = await getSettings();
   const pdf = await renderReceiptPdf(receiptPdfData(b));
   const m = receiptEmail({
-    name: b.customer.name, receiptRef: b.receipt.reference, bookingRef: bookingRef(b.quotationRef, b.inquiry.reference), reviewUrl: (await getSettings()).reviewUrl || null, pickup: b.inquiry.pickup, dropoff: b.inquiry.dropoff,
+    name: b.customer.name, receiptRef: b.receipt.reference, bookingRef: bookingRef(b.quotationRef, b.inquiry.reference), reviewUrl: s.reviewUrl || null, pickup: b.inquiry.pickup, dropoff: b.inquiry.dropoff,
     amount: money(b.receipt.amount, b.receipt.currency), method: paymentReceiptLabel(b.receipt.method), locale: b.inquiry.locale,
   });
   return sendEmail({
-    template: "receipt", to, bcc: await copyRecipients(to), subject: m.subject, html: m.html, text: m.text,
+    template: "receipt", to, bcc: [...await copyRecipients(to), ...await trustpilotCopy(s.trustpilotInvite, b.inquiry.id)], subject: m.subject, html: m.html, text: m.text,
     relatedType: "receipt", relatedId: b.receipt.id, idempotencyKey: `receipt:${b.receipt.id}:${opts.attemptKey}`,
     attachments: [{ filename: receiptFilename(b.receipt.reference), content: pdf, contentType: "application/pdf" }],
   }, cfg);
