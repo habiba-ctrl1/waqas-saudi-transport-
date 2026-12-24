@@ -260,16 +260,26 @@ function groupWhere(g?: CustomerGroup) {
   const won = has(sql`i.status::text in ${WON}`), ahead = has(sql`i.status::text in ${OPEN_LEAD} and i.pickup_date >= ${ksaToday()}`);
   return g === "booked" ? won : g === "new" ? sql`(${ahead} and not ${won})` : g === "old" ? sql`(not ${ahead} and not ${won})` : undefined;
 }
-export async function customerCounts() {
-  const n = (g: CustomerGroup) => sql<number>`count(*) filter (where ${groupWhere(g)})::int`;
-  const [r] = await db().select({ all: sql<number>`count(*)::int`, new: n("new"), old: n("old"), booked: n("booked") }).from(schema.customers).where(isNull(schema.customers.deletedAt));
+/** Did the customer get a price for their latest request? A booked or completed ride always had one. */
+export type PriceFilter = "given" | "missing";
+const latest = (what: string) => sql.raw(`(select ${what} from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`);
+const PRICED = sql`coalesce(${latest(`(i.price_sent_at is not null or i.status::text in ('${[...STATUS_GROUPS.confirmed, ...STATUS_GROUPS.completed].join("','")}'))`)}, false)`;
+const priceWhere = (f?: PriceFilter) => (f === "given" ? PRICED : f === "missing" ? sql`not ${PRICED}` : undefined);
+
+/** Tile numbers follow the chosen group and tab numbers follow the chosen price filter, so each one matches the list it opens. */
+export async function customerCounts(f: { group?: CustomerGroup; price?: PriceFilter } = {}) {
+  const n = (g?: CustomerGroup, p?: PriceFilter) => sql<number>`count(*) filter (where ${and(sql`true`, groupWhere(g), priceWhere(p))})::int`;
+  const [r] = await db().select({
+    all: n(f.group), given: n(f.group, "given"), missing: n(f.group, "missing"),
+    groups: n(undefined, f.price), new: n("new", f.price), old: n("old", f.price), booked: n("booked", f.price),
+  }).from(schema.customers).where(isNull(schema.customers.deletedAt));
   return r;
 }
 
-export async function listCustomers(opts: { q?: string; group?: CustomerGroup; limit?: number; offset?: number } = {}) {
+export async function listCustomers(opts: { q?: string; group?: CustomerGroup; price?: PriceFilter; limit?: number; offset?: number } = {}) {
   const limit = Math.min(opts.limit ?? 30, 100);
   const like = opts.q ? "%" + opts.q + "%" : null;
-  const where = and(isNull(schema.customers.deletedAt), groupWhere(opts.group), like ? sql`(${schema.customers.name} ilike ${like} or ${schema.customers.email} ilike ${like} or ${schema.customers.phone} ilike ${like})` : undefined);
+  const where = and(isNull(schema.customers.deletedAt), groupWhere(opts.group), priceWhere(opts.price), like ? sql`(${schema.customers.name} ilike ${like} or ${schema.customers.email} ilike ${like} or ${schema.customers.phone} ilike ${like})` : undefined);
   // "customers.id" is spelled out: in a single-table select the column helper prints a bare "id", which is ambiguous here.
   const rows = await db().select({
     id: schema.customers.id, name: schema.customers.name, email: schema.customers.email, phone: schema.customers.phone, createdAt: schema.customers.createdAt,
@@ -278,7 +288,9 @@ export async function listCustomers(opts: { q?: string; group?: CustomerGroup; l
     lastBookingId: sql<string | null>`(select i.id from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
     lastDate: sql<string | null>`(select i.pickup_date from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
     lastStatus: sql<string | null>`(select i.status::text from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
-    priceSent: sql<boolean>`coalesce((select i.price_sent_at is not null from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1), false)`,
+    priceSent: sql<boolean>`${PRICED}`,
+    priceSentAt: sql<string | null>`${latest("i.price_sent_at::text")}`,
+    priceAmount: sql<string | null>`${latest("coalesce((select q.amount from quotations q where q.inquiry_id = i.id and q.status::text not in ('cancelled','declined') order by (q.status = 'accepted') desc, q.created_at desc limit 1), i.price_sent_amount)::text")}`,
     lastRoute: sql<string | null>`(select i.pickup || ' → ' || i.dropoff from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
   }).from(schema.customers).where(where).orderBy(desc(schema.customers.createdAt)).limit(limit).offset(opts.offset ?? 0);
   const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.customers).where(where);

@@ -26,7 +26,7 @@ export async function GET() {
     quoted: quotedSql, paid: paidSql, driverCost: schema.inquiries.driverCost, priceSentAt: schema.inquiries.priceSentAt,
   }).from(schema.inquiries).innerJoin(schema.customers, eq(schema.customers.id, schema.inquiries.customerId))
     .where(isNull(schema.inquiries.deletedAt)).orderBy(desc(schema.inquiries.createdAt)).limit(5000);
-  const head = ["Reference", "Status", "Received", "Customer", "Phone", "Email", "Pickup", "Destination", "Travel date", "Time", "Trip", "Passengers", "Vehicle", "Source", "Driver", "Quoted SAR", "Paid SAR", "Driver price SAR", "Profit SAR", "Price sent"];
+  const head = ["Reference", "Status", "Received", "Customer", "Phone", "Email", "Pickup", "Destination", "Travel date", "Time", "Trip", "Passengers", "Vehicle", "Source", "Driver", "Quoted SAR", "Paid SAR", "Driver price SAR", "Our revenue SAR", "Price sent"];
   const body = rows.map((r) => [r.ref, r.status, r.created, r.name, r.phone, r.email, r.pickup, r.dropoff, r.date, r.time, r.trip, r.pax, r.vehicle, r.source, r.driver, r.quoted, Number(r.paid) || "", r.driverCost,
     r.driverCost === null ? "" : profitOf(clientPrice({ status: r.status, paid: Number(r.paid), quoted: r.quoted === null ? null : Number(r.quoted) }), Number(r.driverCost)), r.priceSentAt ?? ""].map(cell).join(","));
   return new NextResponse("﻿" + [head.join(","), ...body].join("\r\n"), {

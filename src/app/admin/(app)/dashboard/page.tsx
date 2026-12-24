@@ -28,10 +28,12 @@ export default async function Dashboard() {
   const [d, pc, rides, mail, box, rows] = await Promise.all([dashboardData(), partnerCounts().catch(() => ({} as Record<string, number>)), upcomingRides(14, now), emailHealth(), smartInbox(now), moneyRows()]);
   const money = sumMoney(rows.filter((x) => x.day.slice(0, 7) === d.today.slice(0, 7))), allMoney = sumMoney(rows);
   const chart = { days: bucketMoney(rows, "days", d.today), weeks: bucketMoney(rows, "weeks", d.today), months: bucketMoney(rows, "months", d.today) };
+  const lastMonth = chart.months[chart.months.length - 2].profit;
+  const delta = lastMonth > 0 ? Math.round(((money.profit - lastMonth) / lastMonth) * 100) : null;
   const todo = box.leads.filter((l) => l.bucket === "price" || l.bucket === "follow").slice(0, 6);
   const passed = box.counts.past_price + box.counts.past_silent;
   const sum = (g: keyof typeof STATUS_GROUPS) => STATUS_GROUPS[g].reduce((a, s) => a + (d.byStatus[s] ?? 0), 0);
-  const delta = d.revenue.last > 0 ? Math.round(((d.revenue.month - d.revenue.last) / d.revenue.last) * 100) : null;
+  
   const dateText = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", year: "numeric" });
   let i = 0;
   const r = () => ({ "--i": i++ }) as React.CSSProperties;
@@ -64,15 +66,15 @@ export default async function Dashboard() {
       </section>
 
       <div className="kpis">
-        <div className="card kpi rise" style={r()}>
-          <span className="k-ico"><Icon.receipt /></span><span>Revenue this month</span>
-          <b><CountUp value={d.revenue.month} prefix="SAR " /></b>
-          <small>{delta === null ? `${d.revenue.receipts} receipts all time` : `${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}% vs last month`}</small>
-        </div>
-        <Link href="/admin/money/" className="card kpi green hover rise" style={r()}>
-          <span className="k-ico"><Icon.money /></span><span>Profit this month</span><b><CountUp value={money.profit} prefix="SAR " /></b>
-          <small>{money.unknown > 0 ? `Driver price missing for ${sar(money.unknown)}` : `Driver price ${sar(money.driver)}`}</small>
+        <Link href="/admin/money/" className="card kpi green lead-kpi hover rise" style={r()}>
+          <span className="k-ico"><Icon.money /></span><span>Our revenue this month</span><b><CountUp value={money.profit} prefix="SAR " /></b>
+          <small>{money.unknown > 0 ? `Driver price missing for ${sar(money.unknown)}` : delta === null ? `${sar(allMoney.profit)} all time` : `${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}% vs last month`}</small>
         </Link>
+        <div className="card kpi rise" style={r()}>
+          <span className="k-ico"><Icon.receipt /></span><span>Clients paid this month</span>
+          <b><CountUp value={d.revenue.month} prefix="SAR " /></b>
+          <small>Driver price {sar(money.driver)}</small>
+        </div>
         <Link href="/admin/leads/?tab=price" className="card kpi hover rise" style={r()}>
           <span className="k-ico"><Icon.bell /></span><span>Need a price</span><b><CountUp value={box.counts.price} /></b><small>{box.hot ? `${box.hot} hot. ` : ""}Travel date still ahead</small>
         </Link>
@@ -92,7 +94,7 @@ export default async function Dashboard() {
       )}
 
       <section className="card rise" style={{ ...r(), marginBottom: 18 }}>
-        <h2><Icon.money />Revenue and profit <Link href="/admin/money/" className="more">Open Money</Link></h2>
+        <h2><Icon.money />Our revenue and driver price <Link href="/admin/money/" className="more">Open Money</Link></h2>
         <MoneyChart data={chart} />
       </section>
 
@@ -118,10 +120,10 @@ export default async function Dashboard() {
         <section className="card rise" style={r()}>
           <h2>Money &amp; partners</h2>
           <dl className="dl">
-            <div><dt>This month</dt><dd>{sar(d.revenue.month)}</dd></div>
-            <div><dt>Last month</dt><dd>{sar(d.revenue.last)}</dd></div>
-            <div><dt>All time</dt><dd>{sar(d.revenue.all)} · {d.revenue.receipts} receipts</dd></div>
-            <div><dt>Profit, all time</dt><dd>{sar(allMoney.profit)}{allMoney.unknown > 0 ? ` (driver price missing for ${sar(allMoney.unknown)})` : ""}</dd></div>
+            <div><dt>Clients paid, this month</dt><dd>{sar(d.revenue.month)}</dd></div>
+            <div><dt>Clients paid, last month</dt><dd>{sar(d.revenue.last)}</dd></div>
+            <div><dt>Clients paid, all time</dt><dd>{sar(d.revenue.all)} · {d.revenue.receipts} receipts</dd></div>
+            <div><dt><b>Our revenue, all time</b></dt><dd>{sar(allMoney.profit)}{allMoney.unknown > 0 ? ` (driver price missing for ${sar(allMoney.unknown)})` : ""}</dd></div>
             <div><dt>Completed trips</dt><dd>{sum("completed")}</dd></div>
             <div><dt>Partner applications</dt><dd><Link href="/admin/partners/?status=new">{pc.new ?? 0} new</Link> · <Link href="/admin/partners/?status=under_verification">{pc.under_verification ?? 0} in verification</Link></dd></div>
           </dl>

@@ -144,7 +144,10 @@ describe.skipIf(!process.env.CRM_PRO_DB)("smart CRM in the database", () => {
     const groups = await Promise.all((["new", "old", "booked"] as const).map(async (group) => (await listCustomers({ q: TAG, group })).rows.map((r) => r.name)));
     expect(groups[1]).toEqual(["Smart 2"]);
     expect(groups[2]).toEqual(["Smart 3"]);
+    expect((await listCustomers({ q: TAG, price: "given" })).rows.map((r) => r.name).sort()).toEqual(["Smart 1", "Smart 3"]);
+    expect((await listCustomers({ q: TAG, price: "missing" })).rows.map((r) => r.name)).toEqual(["Smart 2"]);
     const n = await customerCounts();
+    expect(n.given + n.missing).toBe(n.all);
     expect(n.new + n.old + n.booked).toBe(n.all);
   });
 

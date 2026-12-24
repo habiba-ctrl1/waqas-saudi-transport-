@@ -96,7 +96,7 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
               <td>{(() => {
                 const client = clientPrice({ status: r.status, paid: Number(r.paid), quoted: r.quoted === null ? null : Number(r.quoted) });
                 const profit = profitOf(client, r.driverCost === null ? null : Number(r.driverCost));
-                return <>{client !== null && <b>{sar(client)}</b>}{profit !== null && <><br /><small>profit {sar(profit)}</small></>}{client === null && <small>{r.priceSentAt ? "Sent" : "Not sent"}</small>}</>;
+                return <>{client !== null && <b>{sar(client)}</b>}{profit !== null && <><br /><small>our revenue {sar(profit)}</small></>}{client === null && <small>{r.priceSentAt ? "Sent" : "Not sent"}</small>}</>;
               })()}</td>
               <td><StatusBadge status={r.status} />{r.driverName && <><br /><small>{r.driverName}</small></>}</td>
               <td><RowActions id={r.id} status={r.status} wa={waLink(r.phone, `Hello ${r.name}, this is RideSaudi about your transfer enquiry.`)} /></td>

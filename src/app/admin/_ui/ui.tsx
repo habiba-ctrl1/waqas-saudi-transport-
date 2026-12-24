@@ -54,7 +54,9 @@ export function CountUp({ value, prefix = "", suffix = "", decimals = 0 }: { val
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // Frames pause in a background tab; the timer makes sure the real number is always shown.
+    const end = setTimeout(() => { cancelAnimationFrame(raf); setV(value); }, dur + 150);
+    return () => { cancelAnimationFrame(raf); clearTimeout(end); };
   }, [value]);
   return <>{prefix}{v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}</>;
 }
@@ -136,7 +138,7 @@ const ACTIONS: Hit[] = [
   { href: "/admin/inquiries/new/", title: "Add a booking", sub: "Paste a chat or type the details" },
   { href: "/admin/dashboard/", title: "Dashboard", sub: "Today, follow-ups and revenue" },
   { href: "/admin/leads/", title: "Smart inbox", sub: "Who needs a price or a follow-up now" },
-  { href: "/admin/money/", title: "Money", sub: "Client price, driver price and profit" },
+  { href: "/admin/money/", title: "Money", sub: "Our revenue, driver price and client price" },
   { href: "/admin/inquiries/?view=board", title: "Pipeline board", sub: "Drag bookings between stages" },
   { href: "/admin/receipts/", title: "Receipts", sub: "Payments received" },
   { href: "/admin/quotations/", title: "Quotations", sub: "All quotations sent" },

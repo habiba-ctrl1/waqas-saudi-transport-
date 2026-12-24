@@ -203,7 +203,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
           </section>
 
           <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
-            <h2><Icon.money />Client price, driver price, profit {profit !== null && <span className={`badge ${profit < 0 ? "lost" : "accepted"}`}>{profit < 0 ? "Loss" : "Profit"} {money(Math.abs(profit))}</span>}</h2>
+            <h2><Icon.money />Client price, driver price, our revenue {profit !== null && <span className={`badge ${profit < 0 ? "lost" : "accepted"}`}>{profit < 0 ? "Loss" : "Our revenue"} {money(Math.abs(profit))}</span>}</h2>
             <MoneyForm key={`${client}-${driverCost}`} id={i.id} client={client} driver={driverCost} />
             <p className="hint">Optional and only for you. It never appears in a message, email or PDF. The client price is {completed && paidTotal > 0 ? "what you received" : "the quoted total"}.</p>
           </section>

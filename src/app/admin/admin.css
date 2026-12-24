@@ -277,7 +277,7 @@ details[open] summary{margin-bottom:6px}
 .colm small{position:absolute;top:100%;margin-top:8px;font-size:12px;color:var(--muted);white-space:nowrap}
 .colstack{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;width:min(24px,64%);height:100%;transform-origin:bottom;animation:grow .7s var(--ease) both;animation-delay:calc(var(--i)*35ms)}
 .colstack i{display:block;min-height:2px;flex:none}.colstack em+i{border-radius:4px 4px 0 0}.colstack i:first-child{border-radius:4px 4px 0 0}
-.colstack em{font:700 12px/1 var(--font-body),sans-serif;color:var(--ink);align-self:center;margin-bottom:3px}
+.colstack em{white-space:nowrap;font:700 12px/1 var(--font-body),sans-serif;color:var(--ink);align-self:center;margin-bottom:3px}
 @keyframes grow{from{transform:scaleY(0)}to{transform:none}}
 .tip{position:absolute;bottom:calc(100% - 70px);z-index:5;pointer-events:none;display:grid;gap:4px;min-width:190px;background:var(--navy);color:#dbe7f5;border-radius:11px;padding:10px 12px;font-size:13px;box-shadow:var(--sh2)}.tip>b{color:#fff}.tip span{display:flex;align-items:center;gap:7px}.tip span b{margin-left:auto;color:#fff;font-variant-numeric:tabular-nums}
 .rank{list-style:none;margin:0;padding:0;display:grid;gap:12px}.rank span{font-weight:600;font-size:13.5px}.rank small{color:var(--muted);font-weight:500}
@@ -305,3 +305,25 @@ details[open] summary{margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){.party{display:none}}
 @media(max-width:1000px){.lane-tabs{grid-template-columns:1fr}.lead{flex-wrap:wrap}.lead-main{flex-basis:calc(100% - 40px)}.lead-do{flex-basis:100%;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}.money-form:not(.compact){grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.colm:nth-of-type(even) small{display:none}.hero{padding:18px 18px 46px}.lane-tabs section>div{gap:6px}.lane-tab{padding:9px;font-size:12.5px}}
+
+/* ---------- price tiles and extra motion (2026-12-25) ---------- */
+.price-tiles .kpi[aria-current=page]{border-color:var(--brand);box-shadow:0 0 0 3px rgba(14,165,233,.18),var(--sh)}
+.price-mark{display:flex;gap:6px;margin-top:7px}.price-mark input{width:74px;padding:5px 8px;font-size:13px}.price-mark .btn{white-space:nowrap}
+.badge svg{width:13px;height:13px}
+.lead-kpi{background:linear-gradient(135deg,#0b3b34,#0f7a60);color:#fff;border-color:transparent}.lead-kpi span,.lead-kpi small{color:#d5f3ea}.lead-kpi .k-ico{background:rgba(255,255,255,.16)!important;color:#fff!important}
+.lead-kpi:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-110%);animation:sheen 5.5s 1.2s var(--ease) infinite}
+@keyframes sheen{0%{transform:translateX(-110%)}28%,100%{transform:translateX(110%)}}
+.k-ico svg{transition:transform .35s var(--ease)}.kpi:hover .k-ico svg{transform:rotate(-10deg) scale(1.18)}
+.links a svg{transition:transform .3s var(--ease)}.links a:hover svg{transform:scale(1.18) rotate(-5deg)}.links a.on svg{animation:pop .45s var(--ease)}
+.brand .logo svg{transition:transform .4s var(--ease)}.brand:hover .logo svg{transform:translateX(4px)}
+tbody tr{animation:rowin .4s var(--ease) both}
+tbody tr:nth-child(2){animation-delay:.03s}tbody tr:nth-child(3){animation-delay:.06s}tbody tr:nth-child(4){animation-delay:.09s}tbody tr:nth-child(5){animation-delay:.12s}tbody tr:nth-child(6){animation-delay:.15s}tbody tr:nth-child(7){animation-delay:.18s}tbody tr:nth-child(n+8){animation-delay:.21s}
+@keyframes rowin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lead.hot{border-color:#fecaca}.heat.hot i{animation:beat 1.8s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.driver-top{overflow:visible}.driver:hover .avatar.big{transform:scale(1.1)}.avatar.big{transition:transform .3s var(--ease)}
+.driver-top[style]{background-size:cover;transition:background-size .5s var(--ease)}
+.btn.wa svg{transition:transform .3s var(--ease)}.btn.wa:hover svg{transform:rotate(-14deg) scale(1.15)}
+.split i{animation:growx .8s var(--ease)}.split i{transform-origin:left}
+.login{animation:rise .6s var(--ease) both}
+body:has(.login){background:linear-gradient(180deg,rgba(11,31,58,.55),rgba(11,31,58,.85)),url(/images/services/suv-chauffeur-hotel-riyadh-sunset.webp) center/cover fixed}.login h1{color:#fff}.login [role=alert]:not(.err){color:#fff}

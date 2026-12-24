@@ -27,11 +27,11 @@ export function MoneyForm({ id, client, driver, compact }: { id: string; client:
       <input type="hidden" name="id" value={id} />
       {!compact && <div className="money-client"><span>Client price</span><b>{client === null ? "No quotation yet" : `SAR ${client.toLocaleString("en-US")}`}</b></div>}
       <label><span>Driver price</span><input name="driverCost" inputMode="decimal" value={cost} onChange={(e) => onCost(e.target.value.trim())} placeholder="SAR" /></label>
-      <label><span>Profit</span><input inputMode="decimal" value={gain} onChange={(e) => onGain(e.target.value.trim())} placeholder={client === null ? "Needs a client price" : "SAR"} disabled={client === null} aria-invalid={bad} /></label>
+      <label><span>Our revenue</span><input inputMode="decimal" value={gain} onChange={(e) => onGain(e.target.value.trim())} placeholder={client === null ? "Needs a client price" : "SAR"} disabled={client === null} aria-invalid={bad} /></label>
       <button className="btn soft sm" disabled={pending || !changed || bad}>{pending ? "Saving…" : "Save"}</button>
       {!compact && client !== null && profit !== null && <div className={`split ${profit < 0 ? "loss" : ""}`} aria-hidden><i style={{ width: `${client > 0 ? Math.min(100, (Number(cost) / client) * 100) : 0}%` }} /></div>}
       {profit !== null && profit < 0 && <p className="err">The driver costs more than the client pays.</p>}
-      {bad && <p className="err">Profit cannot be more than the client price.</p>}
+      {bad && <p className="err">Our revenue cannot be more than the client price.</p>}
       {s.error && <p className="err" role="alert">{s.error}</p>}
     </form>
   );
