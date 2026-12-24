@@ -13,7 +13,11 @@ export type MsgBooking = {
 export type MsgCustomer = { name: string; phone?: string | null; email?: string | null };
 export type MsgQuote = { amount: string; currency: string; vehicle: string; paymentMethod: string; reference: string } | null;
 
-export const waDigits = (phone?: string | null) => (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
+/** Digits for wa.me. Saudi numbers typed without the country code (05…, 5…) get 966. */
+export const waDigits = (phone?: string | null) => {
+  const d = (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
+  return /^05\d{8}$/.test(d) ? `966${d.slice(1)}` : /^5\d{8}$/.test(d) ? `966${d}` : d;
+};
 export const waLink = (phone: string | null | undefined, message: string) => {
   const d = waDigits(phone);
   return d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(message)}` : null;
@@ -81,4 +85,19 @@ export function followUpWhatsApp(b: MsgBooking, c: MsgCustomer): string {
 export function thanksWhatsApp(b: MsgBooking, c: MsgCustomer): string {
   if (b.locale === "ar") return `شكرًا لك ${c.name} على اختيارك RideSaudi. أرسلنا لك الإيصال على بريدك الإلكتروني. نتطلع لخدمتك مرة أخرى.`;
   return `Thank you ${c.name} for travelling with RideSaudi. We have emailed your receipt. We look forward to serving you again.`;
+}
+
+/* ---------- Smart inbox: one text per situation, in the customer's language ---------- */
+export type LeadMessageKind = "price" | "follow" | "past_price" | "past_silent";
+export function leadMessage(kind: LeadMessageKind, b: MsgBooking, c: MsgCustomer, amount?: string | null): string {
+  const ar = b.locale === "ar";
+  const route = ar ? `${b.pickup} إلى ${b.dropoff}` : `${b.pickup} to ${b.dropoff}`;
+  if (kind === "follow") return followUpWhatsApp(b, c);
+  if (kind === "price") {
+    const car = b.vehiclePref ? `, ${b.vehiclePref}` : "";
+    if (ar) return [`مرحبًا ${c.name}، شكرًا لتواصلكم مع RideSaudi.`, `بخصوص رحلتكم من ${route} بتاريخ ${b.pickupDate}${amount ? ":" : "."}`, amount ? `السعر: ${money(amount).replace("SAR ", "")} ريال.` : "نراجع التوفر ونرسل لكم السعر.", amount ? "هل ترغبون في تأكيد الحجز؟" : `عدد الركاب لدينا: ${b.adults + b.children}. هل هذا صحيح؟`].join("\n");
+    return [`Hello ${c.name}, thank you for contacting RideSaudi.`, `Your trip: ${route}, ${prettyDate(b.pickupDate)}${car}.`, amount ? `Price: ${money(amount)}.` : "We are checking availability and will send you the price.", amount ? "Shall we confirm the booking?" : `We have ${pax(b)} and ${bags(b)}. Is that right?`].join("\n");
+  }
+  if (ar) return [`مرحبًا ${c.name}، معكم RideSaudi.`, kind === "past_silent" ? `نعتذر إن لم يصلكم ردنا قبل موعد رحلتكم ${route} (${b.pickupDate}).` : `أرسلنا لكم سابقًا سعر رحلة ${route} (${b.pickupDate}).`, "هل ما زلتم بحاجة إلى سيارة، أو لديكم تاريخ جديد؟"].join("\n");
+  return [`Hello ${c.name}, this is RideSaudi.`, kind === "past_silent" ? `We are sorry if you did not hear back from us before your trip from ${route} (${prettyDate(b.pickupDate)}).` : `We sent you a price earlier for ${route} (${prettyDate(b.pickupDate)}).`, "Do you still need a ride, or do you have a new date?"].join("\n");
 }

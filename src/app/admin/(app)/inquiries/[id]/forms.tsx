@@ -202,7 +202,7 @@ export function FollowUpForm({ id, value }: { id: string; value: string }) {
 type DriverFields = { driverId: string; driverName: string; driverPhone: string; vehicleModel: string; vehiclePlate: string };
 export type DriverOption = { id: string; name: string; phone: string | null; vehicleModel: string | null; vehiclePlate: string | null };
 
-export function DriverForm({ id, d, drivers, canEmail }: { id: string; d: DriverFields; drivers: DriverOption[]; canEmail: boolean }) {
+export function DriverForm({ id, d, drivers, matches, canEmail }: { id: string; d: DriverFields; drivers: DriverOption[]; matches: { id: string; name: string; why: string }[]; canEmail: boolean }) {
   const [s, act, pending] = useActionState(saveDriverInfo, {});
   const [v, setV] = useState(d);
   const set = (k: keyof DriverFields) => (e: React.ChangeEvent<HTMLInputElement>) => { const value = e.currentTarget.value; setV((x) => ({ ...x, [k]: value, ...(k === "driverName" ? { driverId: "" } : {}) })); };
@@ -213,6 +213,11 @@ export function DriverForm({ id, d, drivers, canEmail }: { id: string; d: Driver
   return (
     <form action={act} className="stack" style={{ marginTop: 0 }}>
       <input type="hidden" name="id" value={id} />
+      {matches.length > 0 && !v.driverId && (
+        <div className="suggest"><span><Icon.spark />Best for this route</span>
+          {matches.map((m) => <button key={m.id} type="button" onClick={() => pick(m.id)}><b>{m.name}</b><small>{m.why}</small></button>)}
+        </div>
+      )}
       <label>Choose a driver
         <select name="driverId" value={v.driverId} onChange={(e) => pick(e.target.value)}>
           <option value="">{drivers.length ? "Not in the list / no driver" : "No saved drivers yet"}</option>
@@ -233,7 +238,7 @@ export function DriverForm({ id, d, drivers, canEmail }: { id: string; d: Driver
   );
 }
 
-export function CompleteForm({ id, quotationId, amount, method, today, canEmail, autoSend, reviewLink, thanksExtra }: { id: string; quotationId: string; amount: string; method: string; today: string; canEmail: boolean; autoSend: boolean; reviewLink: boolean; thanksExtra: boolean }) {
+export function CompleteForm({ id, quotationId, amount, method, driverCost, today, canEmail, autoSend, reviewLink, thanksExtra }: { id: string; quotationId: string; amount: string; method: string; driverCost: string; today: string; canEmail: boolean; autoSend: boolean; reviewLink: boolean; thanksExtra: boolean }) {
   const [s, act, pending] = useActionState(completeBooking, {});
   const f = s.fields ?? {};
   return (
@@ -245,7 +250,10 @@ export function CompleteForm({ id, quotationId, amount, method, today, canEmail,
         <label>Paid by<select name="method" defaultValue={method}>{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
         <label>Payment date<input name="paidOn" type="date" defaultValue={today} max={today} required /><Err f={f} k="paidOn" /></label>
       </div>
-      <label>Receipt note (optional, shown on the receipt)<input name="note" maxLength={500} /></label>
+      <div className="grid2" style={{ gap: 10 }}>
+        <label>Driver price (SAR), optional, only for you<input name="driverCost" inputMode="decimal" defaultValue={driverCost} placeholder="2800" aria-invalid={!!f.driverCost} /><Err f={f} k="driverCost" /></label>
+        <label>Receipt note, optional, shown on the receipt<input name="note" maxLength={500} /></label>
+      </div>
       <label className="check"><input type="checkbox" name="sendReceipt" value="1" defaultChecked={canEmail && autoSend} disabled={!canEmail} />Email the PAID receipt PDF to the customer{reviewLink ? ", with your review link" : ""}</label>
       <label className="check"><input type="checkbox" name="sendThanks" value="1" defaultChecked={canEmail && autoSend && thanksExtra} disabled={!canEmail} />Also send the separate thank-you email</label>
       {!reviewLink && <p className="hint">No review link yet. Add your Trustpilot link in Settings and it goes out with every receipt.</p>}

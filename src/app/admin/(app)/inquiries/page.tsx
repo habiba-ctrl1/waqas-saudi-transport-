@@ -5,28 +5,23 @@ import { inquiryCounts, listInquiries, SERVICE_FILTERS, type ServiceFilter } fro
 import { listBoard } from "@/server/services/bookings";
 import { GROUP_LABEL, INQUIRY_STATUSES, STATUS_GROUPS, statusLabel, type StatusGroup } from "@/lib/quotation";
 import { ksaToday } from "@/lib/quotation";
+import { waLink } from "@/lib/messages";
+import { clientPrice, profitOf } from "@/lib/profit";
 import { Icon } from "../../_ui/icons";
-import { Pager, StatusBadge } from "../../_ui/parts";
+import { Pager, StatusBadge, sar } from "../../_ui/parts";
 import { Board, type BoardItem } from "./board";
 import { RowActions } from "./row-actions";
 
 export const metadata: Metadata = { title: "Bookings" };
 
 const PAGE = 25;
-/** wa.me link from a phone as customers typed it (+966…, 00966…, 05…, 5…); null when it is not a usable number. */
-function waLink(phone: string | null, name: string) {
-  let d = (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
-  if (/^05\d{8}$/.test(d)) d = `966${d.slice(1)}`;
-  else if (/^5\d{8}$/.test(d)) d = `966${d}`;
-  return d.length >= 9 ? `https://wa.me/${d}?text=${encodeURIComponent(`Hello ${name}, this is RideSaudi about your transfer enquiry.`)}` : null;
-}
 
 const GROUPS = Object.keys(STATUS_GROUPS) as StatusGroup[];
 const SERVICE_LABEL: Record<ServiceFilter, string> = { luxury_car_recovery: "Luxury car recovery", heavy: "Heavy transport & satha", passenger: "Passenger transfers" };
 /** Short service tag on each row: luxury and heavy leads stand out from passenger transfers. */
 const serviceTag = (k: string | null) => (k === "luxury_car_recovery" ? "Luxury car recovery" : k?.startsWith("heavy_") ? `Heavy: ${k.slice(6).replace(/_/g, " ")}` : null);
 
-export default async function Inquiries({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; group?: string; page?: string; view?: string; service?: string }> }) {
+export default async function Inquiries({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; group?: string; page?: string; view?: string; service?: string; when?: string }> }) {
   const sp = await searchParams;
   const board = sp.view === "board";
   const page = Math.max(Number(sp.page) || 1, 1);
@@ -34,6 +29,9 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
   const group = GROUPS.includes(sp.group as StatusGroup) ? (sp.group as StatusGroup) : undefined;
   const q = sp.q?.trim().slice(0, 80) || undefined;
   const service = (SERVICE_FILTERS as readonly string[]).includes(sp.service ?? "") ? (sp.service as ServiceFilter) : undefined;
+
+  const when = sp.when === "upcoming" || sp.when === "past" ? sp.when : undefined;
+  const today = ksaToday();
 
   const head = (
     <div className="page-head">
@@ -51,15 +49,15 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
       id: r.id, reference: r.reference, status: r.status, pickup: r.pickup, dropoff: r.dropoff, pickupDate: r.pickupDate, pickupTime: r.pickupTime, adults: r.adults,
       vehiclePref: r.vehiclePref, followUpAt: r.followUpAt, name: r.name, phone: r.phone, quoted: r.quoted, paid: r.paid,
     }));
-    return <>{head}<Board items={items} today={ksaToday()} /></>;
+    return <>{head}<Board items={items} today={today} /></>;
   }
 
   const [{ rows, total }, counts] = await Promise.all([
-    listInquiries({ q, status, service, statuses: group ? STATUS_GROUPS[group] : undefined, limit: PAGE, offset: (page - 1) * PAGE }),
+    listInquiries({ q, status, service, when, statuses: group ? STATUS_GROUPS[group] : undefined, limit: PAGE, offset: (page - 1) * PAGE }),
     inquiryCounts(),
   ]);
   const gc = (g: StatusGroup) => STATUS_GROUPS[g].reduce((a, s) => a + (counts.byStatus[s] ?? 0), 0);
-  const qs = (p: Record<string, string | undefined>) => `?${new URLSearchParams(Object.entries({ q, status, group, service, page: "1", ...p }).filter(([, v]) => v) as [string, string][])}`;
+  const qs = (p: Record<string, string | undefined>) => `?${new URLSearchParams(Object.entries({ q, status, group, service, when, page: "1", ...p }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <>
       {head}
@@ -78,22 +76,30 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
           <option value="">Any service</option>
           {SERVICE_FILTERS.map((f) => <option key={f} value={f}>{SERVICE_LABEL[f]}</option>)}
         </select>
+        <select name="when" defaultValue={when ?? ""} aria-label="Travel date">
+          <option value="">Any travel date</option><option value="upcoming">Date ahead</option><option value="past">Date passed</option>
+        </select>
         <button className="btn soft">Filter</button>
         <a className="btn soft" href="/api/admin/export/"><Icon.download />CSV</a>
       </form>
       {rows.length === 0 ? <div className="card empty">No bookings match. <Link href="/admin/inquiries/new/">Add one</Link>.</div> : (
         <div className="scroll"><table>
-          <thead><tr><th>Ref</th><th>Customer</th><th>Route</th><th>Travel</th><th>Pax</th><th>Vehicle</th><th>Status</th><th>Mark</th><th>Received (KSA)</th></tr></thead>
+          <thead><tr><th>Ref</th><th>Customer</th><th>Route</th><th>Travel</th><th>Pax</th><th>Vehicle</th><th>Price</th><th>Status</th><th>Mark</th><th>Received (KSA)</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/inquiries/${r.id}/`}><b>{r.reference}</b></Link>{r.source === "manual" && <><br /><small>added by hand</small></>}{r.quotes > 0 && <><br /><small>{r.quotes} quote{r.quotes > 1 ? "s" : ""}</small></>}</td>
               <td>{r.name}<br /><small>{r.phone}{r.email ? ` · ${r.email}` : ""}</small></td>
               <td><Link href={`/admin/inquiries/${r.id}/`}>{r.pickup} → {r.dropoff}</Link>{r.tripType === "round_trip" && <><br /><small>Round trip</small></>}</td>
-              <td>{r.pickupDate} {r.pickupTime}</td>
+              <td>{r.pickupDate} {r.pickupTime}{r.pickupDate < today && !["completed", "lost", "cancelled"].includes(r.status) && <><br /><span className="badge lost">Date passed</span></>}</td>
               <td>{r.adults}</td>
               <td>{r.vehiclePref ?? "—"}{serviceTag(r.serviceKey) && <><br /><small><b>{serviceTag(r.serviceKey)}</b></small></>}</td>
-              <td><StatusBadge status={r.status} /></td>
-              <td><RowActions id={r.id} status={r.status} wa={waLink(r.phone, r.name)} /></td>
+              <td>{(() => {
+                const client = clientPrice({ status: r.status, paid: Number(r.paid), quoted: r.quoted === null ? null : Number(r.quoted) });
+                const profit = profitOf(client, r.driverCost === null ? null : Number(r.driverCost));
+                return <>{client !== null && <b>{sar(client)}</b>}{profit !== null && <><br /><small>profit {sar(profit)}</small></>}{client === null && <small>{r.priceSentAt ? "Sent" : "Not sent"}</small>}</>;
+              })()}</td>
+              <td><StatusBadge status={r.status} />{r.driverName && <><br /><small>{r.driverName}</small></>}</td>
+              <td><RowActions id={r.id} status={r.status} wa={waLink(r.phone, `Hello ${r.name}, this is RideSaudi about your transfer enquiry.`)} /></td>
               <td>{r.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</td>
             </tr>))}</tbody>
         </table></div>)}

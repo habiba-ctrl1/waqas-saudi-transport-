@@ -57,3 +57,28 @@ export function Pager({ page, total, per, qs }: { page: number; total: number; p
     </div>
   );
 }
+
+/** Page banner: a real RideSaudi photo with a car driving along the bottom edge (it stands still with reduced motion). */
+export function Hero({ image, title, sub, children }: { image: string; title: string; sub: string; children?: React.ReactNode }) {
+  return (
+    <header className="hero" style={{ backgroundImage: `linear-gradient(90deg,rgba(11,31,58,.94) 0%,rgba(11,31,58,.72) 48%,rgba(11,31,58,.18) 100%),url(${image})` }}>
+      <div><h1>{title}</h1><p>{sub}</p></div>
+      {children && <div className="hero-side">{children}</div>}
+      <div className="road" aria-hidden>
+        <svg viewBox="0 0 92 30" width="92" height="30">
+          <path d="M4 21c0-4 2-6 6-6.5l9-1.5 9-8c1.5-1.3 3-2 5-2h23c3 0 5 .8 7 2.5l8 7.5 10 2c4 .8 7 3 7 7v1c0 1-.8 2-2 2H6c-1.2 0-2-1-2-2z" fill="#e8f1fb" />
+          <path d="M31 6.5h12v6.5H24zM46 6.5h12c1.5 0 2.5.4 3.5 1.3l5.5 5.2H46z" fill="#12305a" />
+          <circle cx="22" cy="23" r="6" fill="#0b1f3a" /><circle cx="70" cy="23" r="6" fill="#0b1f3a" /><circle cx="22" cy="23" r="2.5" fill="#b6c6dc" /><circle cx="70" cy="23" r="2.5" fill="#b6c6dc" />
+          <path d="M86 16.5l3 1.5v2h-3z" fill="#fcd34d" />
+        </svg>
+      </div>
+    </header>
+  );
+}
+
+const CARS: [RegExp, string][] = [
+  [/suburban/i, "chevrolet-suburban-black-exterior"], [/tahoe/i, "chevrolet-tahoe-exterior"], [/gmc|yukon/i, "gmc-yukon-at4-exterior"], [/staria|van/i, "hyundai-staria-exterior"],
+  [/taurus/i, "ford-taurus-exterior"], [/sonata/i, "hyundai-sonata-exterior"], [/camry|sedan/i, "toyota-camry-black-exterior"], [/prado/i, "toyota-prado-exterior"],
+];
+/** Photo of the same car model from our fleet pictures; null when we have none, so a wrong car is never shown. */
+export const carPhoto = (model?: string | null) => { const f = CARS.find(([re]) => re.test(model ?? ""))?.[1]; return f ? `/images/fleet/${f}.webp` : null; };

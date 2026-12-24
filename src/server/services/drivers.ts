@@ -4,14 +4,16 @@ import { db, schema } from "../db/client";
 
 /** The team's driver list. Callers must have passed requireAdmin() first. */
 type Actor = { id: string; email: string };
-export type DriverInput = { name: string; phone: string | null; vehicleModel: string | null; vehiclePlate: string | null; notes: string | null };
+export type DriverInput = { name: string; phone: string | null; vehicleModel: string | null; vehiclePlate: string | null; notes: string | null; areas?: string[] };
 
 export async function listDrivers(opts: { activeOnly?: boolean } = {}) {
   return db().select({
     id: schema.drivers.id, name: schema.drivers.name, phone: schema.drivers.phone, vehicleModel: schema.drivers.vehicleModel, vehiclePlate: schema.drivers.vehiclePlate,
-    notes: schema.drivers.notes, active: schema.drivers.active,
+    notes: schema.drivers.notes, areas: schema.drivers.areas, active: schema.drivers.active,
     upcoming: sql<number>`(select count(*)::int from inquiries i where i.driver_id = drivers.id and i.deleted_at is null and i.status::text in ('accepted','booked','driver_assigned'))`,
     completed: sql<number>`(select count(*)::int from inquiries i where i.driver_id = drivers.id and i.deleted_at is null and i.status = 'completed')`,
+    paid: sql<string>`coalesce((select sum(i.driver_cost) from inquiries i where i.driver_id = drivers.id and i.deleted_at is null and i.status = 'completed'), 0)::text`,
+    nextRide: sql<string | null>`(select i.pickup_date || ' · ' || i.pickup || ' → ' || i.dropoff from inquiries i where i.driver_id = drivers.id and i.deleted_at is null and i.status::text in ('accepted','booked','driver_assigned') order by i.pickup_date limit 1)`,
   }).from(schema.drivers).where(opts.activeOnly ? eq(schema.drivers.active, true) : undefined)
     .orderBy(desc(schema.drivers.active), asc(schema.drivers.name)).limit(300);
 }

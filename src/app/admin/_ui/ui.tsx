@@ -59,6 +59,21 @@ export function CountUp({ value, prefix = "", suffix = "", decimals = 0 }: { val
   return <>{prefix}{v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}</>;
 }
 
+/* ---------- a short burst of confetti, once per booking, when a ride has just been completed ---------- */
+export function Party({ id }: { id: string }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const key = `crm-party-${id}`;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { return; }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOn(true);
+    const t = setTimeout(() => setOn(false), 3200);
+    return () => clearTimeout(t);
+  }, [id]);
+  if (!on) return null;
+  return <div className="party" aria-hidden>{Array.from({ length: 44 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, "--i": i % 11, "--x": `${((i * 53) % 160) - 80}px`, background: ["#0ea5e9", "#16a34a", "#f59e0b", "#7c3aed"][i % 4] } as React.CSSProperties} />)}</div>;
+}
+
 /* ---------- copy to clipboard ---------- */
 export function CopyButton({ text, label = "Copy", className = "btn soft sm" }: { text: string; label?: string; className?: string }) {
   const [done, setDone] = useState(false);
@@ -108,7 +123,7 @@ export function LivePulse({ initialNew }: { initialNew: number }) {
     return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, [router]);
   return (
-    <Link className="live" href="/admin/inquiries/?group=new" title={live ? "Live: checking for new bookings every 20 seconds" : "Offline: reconnecting"}>
+    <Link className="live" href="/admin/leads/" title={live ? "Live: checking for new bookings every 20 seconds" : "Offline: reconnecting"}>
       <span className={`pulse ${live ? "" : "off"}`} /> {live ? "Live" : "Offline"}
       {count > 0 && <b className="pill">{count} new</b>}
     </Link>
@@ -120,6 +135,8 @@ type Hit = { href: string; title: string; sub: string };
 const ACTIONS: Hit[] = [
   { href: "/admin/inquiries/new/", title: "Add a booking", sub: "Paste a chat or type the details" },
   { href: "/admin/dashboard/", title: "Dashboard", sub: "Today, follow-ups and revenue" },
+  { href: "/admin/leads/", title: "Smart inbox", sub: "Who needs a price or a follow-up now" },
+  { href: "/admin/money/", title: "Money", sub: "Client price, driver price and profit" },
   { href: "/admin/inquiries/?view=board", title: "Pipeline board", sub: "Drag bookings between stages" },
   { href: "/admin/receipts/", title: "Receipts", sub: "Payments received" },
   { href: "/admin/quotations/", title: "Quotations", sub: "All quotations sent" },

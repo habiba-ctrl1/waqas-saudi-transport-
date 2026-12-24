@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { db, schema } from "../db/client";
+import { ksaToday } from "@/lib/quotation";
+import { paidSql, quotedSql } from "./money";
 
 export type NewInquiry = {
   name: string; phone: string; email?: string; countryCode?: string;
@@ -112,7 +114,7 @@ export async function createInquiry(i: NewInquiry, meta: { ipHash?: string } = {
 export type InquiryListItem = {
   id: string; reference: string; status: string; name: string; email: string | null; phone: string | null;
   pickup: string; dropoff: string; pickupDate: string; pickupTime: string; tripType: string;
-  adults: number; largeBags: number; vehiclePref: string | null; source: string; createdAt: Date; quotes: number; serviceKey: string | null;
+  adults: number; largeBags: number; vehiclePref: string | null; source: string; createdAt: Date; quotes: number; serviceKey: string | null; priceSentAt: Date | null; quoted: string | null; paid: string; driverCost: string | null; driverName: string | null;
 };
 
 /** Service groups for the CRM list filter: luxury car recovery, every heavy_* key, or everything else (passenger). */
@@ -126,13 +128,14 @@ function serviceWhere(f?: ServiceFilter) {
   return undefined;
 }
 
-export async function listInquiries(opts: { limit?: number; offset?: number; status?: string; statuses?: readonly string[]; q?: string; service?: ServiceFilter } = {}) {
+export async function listInquiries(opts: { limit?: number; offset?: number; status?: string; statuses?: readonly string[]; q?: string; service?: ServiceFilter; when?: "upcoming" | "past" } = {}) {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
   const offset = Math.max(opts.offset ?? 0, 0);
   const where = and(
     isNull(schema.inquiries.deletedAt),
     opts.status ? sql`${schema.inquiries.status} = ${opts.status}` : undefined,
     serviceWhere(opts.service),
+    opts.when === "upcoming" ? sql`${schema.inquiries.pickupDate} >= ${ksaToday()}` : opts.when === "past" ? sql`${schema.inquiries.pickupDate} < ${ksaToday()}` : undefined,
     !opts.status && opts.statuses?.length ? sql`${schema.inquiries.status}::text in (${sql.join(opts.statuses.map((x) => sql`${x}`), sql`, `)})` : undefined,
     opts.q ? sql`(${schema.customers.name} ilike ${"%" + opts.q + "%"} or ${schema.inquiries.reference} ilike ${"%" + opts.q + "%"} or ${schema.customers.email} ilike ${"%" + opts.q + "%"} or ${schema.customers.phone} ilike ${"%" + opts.q + "%"} or ${schema.inquiries.pickup} ilike ${"%" + opts.q + "%"} or ${schema.inquiries.dropoff} ilike ${"%" + opts.q + "%"})` : undefined,
   );
@@ -143,7 +146,7 @@ export async function listInquiries(opts: { limit?: number; offset?: number; sta
     pickupTime: schema.inquiries.pickupTime, tripType: schema.inquiries.tripType, adults: schema.inquiries.adults, largeBags: schema.inquiries.largeBags,
     quotes: sql<number>`(select count(*)::int from quotations q where q.inquiry_id = ${schema.inquiries.id})`,
     vehiclePref: schema.inquiries.vehiclePref, source: schema.inquiries.source, createdAt: schema.inquiries.createdAt,
-    serviceKey: schema.inquiries.serviceKey,
+    serviceKey: schema.inquiries.serviceKey, priceSentAt: schema.inquiries.priceSentAt, quoted: quotedSql, paid: paidSql, driverCost: schema.inquiries.driverCost, driverName: schema.inquiries.driverName,
   }).from(schema.inquiries).innerJoin(schema.customers, eq(schema.customers.id, schema.inquiries.customerId))
     .where(where).orderBy(desc(schema.inquiries.createdAt)).limit(limit).offset(offset);
   const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.inquiries)

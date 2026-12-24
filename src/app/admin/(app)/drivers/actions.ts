@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/session";
+import { AREA_KEYS } from "@/lib/places";
 import { saveDriverRecord, setDriverActive } from "@/server/services/drivers";
 
 export type DriverState = { ok?: string; error?: string; at?: number };
@@ -17,12 +18,13 @@ export async function saveDriverAction(_: DriverState, form: FormData): Promise<
   if (!id.success) return { error: "Unknown driver.", at: Date.now() };
   if (!p.success) return { error: p.error.issues[0].message, at: Date.now() };
   const d = p.data;
+  const areas = form.getAll("areas").map(String).filter((a) => AREA_KEYS.includes(a));
   try {
-    await saveDriverRecord(id.data || null, { name: d.name, phone: d.phone || null, vehicleModel: d.vehicleModel || null, vehiclePlate: d.vehiclePlate || null, notes: d.notes || null }, me);
+    await saveDriverRecord(id.data || null, { name: d.name, phone: d.phone || null, vehicleModel: d.vehicleModel || null, vehiclePlate: d.vehiclePlate || null, notes: d.notes || null, areas }, me);
   } catch {
     return { error: "Could not save the driver.", at: Date.now() };
   }
-  revalidatePath("/admin/drivers/");
+  revalidatePath("/admin", "layout");
   return { ok: id.data ? "Driver updated." : `${d.name} added.`, at: Date.now() };
 }
 

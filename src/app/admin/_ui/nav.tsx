@@ -6,8 +6,10 @@ import { Icon } from "./icons";
 
 const items = [
   { href: "/admin/dashboard/", label: "Dashboard", icon: Icon.dashboard },
+  { href: "/admin/leads/", label: "Smart inbox", icon: Icon.inbox },
   { href: "/admin/inquiries/", label: "Bookings", icon: Icon.bookings, match: "/admin/inquiries" },
   { href: "/admin/inquiries/?view=board", label: "Board", icon: Icon.board, board: true },
+  { href: "/admin/money/", label: "Money", icon: Icon.money },
   { href: "/admin/quotations/", label: "Quotations", icon: Icon.quote },
   { href: "/admin/receipts/", label: "Receipts", icon: Icon.receipt },
   { href: "/admin/customers/", label: "Customers", icon: Icon.users },

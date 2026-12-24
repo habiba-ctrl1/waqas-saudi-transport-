@@ -250,16 +250,35 @@ export async function listQuotations(opts: { status?: string; q?: string; limit?
   return { rows, total: n };
 }
 
-export async function listCustomers(opts: { q?: string; limit?: number; offset?: number } = {}) {
+/** Customer groups: open enquiry with a date ahead, open enquiry whose date passed, or booked / travelled with us. */
+export const CUSTOMER_GROUPS = ["new", "old", "booked"] as const;
+export type CustomerGroup = (typeof CUSTOMER_GROUPS)[number];
+const OPEN_LEAD = sql.raw(`('${[...STATUS_GROUPS.new, ...STATUS_GROUPS.pending, ...STATUS_GROUPS.quoted].join("','")}')`);
+const WON = sql.raw(`('${[...STATUS_GROUPS.confirmed, ...STATUS_GROUPS.completed].join("','")}')`);
+const has = (cond: ReturnType<typeof sql>) => sql`exists (select 1 from inquiries i where i.customer_id = customers.id and i.deleted_at is null and ${cond})`;
+function groupWhere(g?: CustomerGroup) {
+  const won = has(sql`i.status::text in ${WON}`), ahead = has(sql`i.status::text in ${OPEN_LEAD} and i.pickup_date >= ${ksaToday()}`);
+  return g === "booked" ? won : g === "new" ? sql`(${ahead} and not ${won})` : g === "old" ? sql`(not ${ahead} and not ${won})` : undefined;
+}
+export async function customerCounts() {
+  const n = (g: CustomerGroup) => sql<number>`count(*) filter (where ${groupWhere(g)})::int`;
+  const [r] = await db().select({ all: sql<number>`count(*)::int`, new: n("new"), old: n("old"), booked: n("booked") }).from(schema.customers).where(isNull(schema.customers.deletedAt));
+  return r;
+}
+
+export async function listCustomers(opts: { q?: string; group?: CustomerGroup; limit?: number; offset?: number } = {}) {
   const limit = Math.min(opts.limit ?? 30, 100);
   const like = opts.q ? "%" + opts.q + "%" : null;
-  const where = and(isNull(schema.customers.deletedAt), like ? sql`(${schema.customers.name} ilike ${like} or ${schema.customers.email} ilike ${like} or ${schema.customers.phone} ilike ${like})` : undefined);
+  const where = and(isNull(schema.customers.deletedAt), groupWhere(opts.group), like ? sql`(${schema.customers.name} ilike ${like} or ${schema.customers.email} ilike ${like} or ${schema.customers.phone} ilike ${like})` : undefined);
   // "customers.id" is spelled out: in a single-table select the column helper prints a bare "id", which is ambiguous here.
   const rows = await db().select({
     id: schema.customers.id, name: schema.customers.name, email: schema.customers.email, phone: schema.customers.phone, createdAt: schema.customers.createdAt,
     bookings: sql<number>`(select count(*)::int from inquiries i where i.customer_id = customers.id and i.deleted_at is null)`,
     spent: sql<string>`coalesce((select sum(r.amount) from receipts r join inquiries i on i.id = r.inquiry_id where i.customer_id = customers.id and r.voided_at is null), 0)`,
     lastBookingId: sql<string | null>`(select i.id from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
+    lastDate: sql<string | null>`(select i.pickup_date from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
+    lastStatus: sql<string | null>`(select i.status::text from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
+    priceSent: sql<boolean>`coalesce((select i.price_sent_at is not null from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1), false)`,
     lastRoute: sql<string | null>`(select i.pickup || ' → ' || i.dropoff from inquiries i where i.customer_id = customers.id and i.deleted_at is null order by i.created_at desc limit 1)`,
   }).from(schema.customers).where(where).orderBy(desc(schema.customers.createdAt)).limit(limit).offset(opts.offset ?? 0);
   const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.customers).where(where);
@@ -306,7 +325,7 @@ export async function dashboardData() {
     trip(and(eq(schema.inquiries.pickupDate, today), inList(schema.inquiries.status, ACTIVE))),
     trip(and(gte(schema.inquiries.pickupDate, addDays(today, 1)), lte(schema.inquiries.pickupDate, weekEnd), live), "asc", 10),
     trip(and(lte(schema.inquiries.followUpAt, today), inList(schema.inquiries.status, ACTIVE)), "asc", 8),
-    trip(eq(schema.inquiries.status, "new"), "desc", 8),
+    trip(and(eq(schema.inquiries.status, "new"), gte(schema.inquiries.pickupDate, today)), "desc", 8),
     trip(and(sql`${schema.inquiries.pickupDate} < ${today}`, live), "desc", 8),
     trip(and(eq(schema.inquiries.status, "quotation_sent"), sql`${schema.inquiries.updatedAt} < now() - interval '1 day'`), "asc", 8),
     db().select({ id: schema.inquiryActivities.id, inquiryId: schema.inquiryActivities.inquiryId, summary: schema.inquiryActivities.summary, type: schema.inquiryActivities.type, createdAt: schema.inquiryActivities.createdAt, reference: schema.inquiries.reference })
@@ -340,7 +359,8 @@ export async function searchAll(q: string) {
 /** Cheap query polled by the live badge: how many bookings are new, and the newest one. */
 export async function pulse() {
   const [r] = await db().select({
-    newCount: sql<number>`count(*) filter (where ${schema.inquiries.status} = 'new')::int`,
+    // Only travel dates still ahead: an old enquiry is not "new" work.
+    newCount: sql<number>`count(*) filter (where ${schema.inquiries.status} = 'new' and ${schema.inquiries.pickupDate} >= ${ksaToday()})::int`,
     latestId: sql<string | null>`(select id from inquiries where deleted_at is null order by created_at desc limit 1)`,
     reminderId: sql<string | null>`(select id from ride_reminders where pickup_at > now() order by created_at desc limit 1)`,
     reminderText: sql<string | null>`(select i.reference || ': ' || i.pickup || ' → ' || i.dropoff from ride_reminders r join inquiries i on i.id = r.inquiry_id where r.pickup_at > now() order by r.created_at desc limit 1)`,

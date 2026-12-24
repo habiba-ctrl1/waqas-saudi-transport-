@@ -8,6 +8,8 @@ import { sendQuotationEmail } from "@/server/email/quotation-email";
 import { sendReceiptEmail, sendThankYouEmail } from "@/server/email/crm-emails";
 import { sendDriverDetailsEmail } from "@/server/email/ride-emails";
 import { saveDriverRecord } from "@/server/services/drivers";
+import { setDriverCost } from "@/server/services/money";
+import { driverCostInput } from "@/lib/profit";
 import { bookingRef } from "@/lib/messages";
 import type { SendOutcome } from "@/server/email/send";
 import { checkValidity, INQUIRY_STATUSES, PAYMENT_KEYS, quotationInput } from "@/lib/quotation";
@@ -265,9 +267,12 @@ export async function completeBooking(_: ActionState, form: FormData): Promise<A
     for (const i of p.error.issues) fields[String(i.path[0])] ??= i.message;
     return fail("Please fix the highlighted fields.", fields);
   }
+  const cost = driverCostInput.safeParse(form.get("driverCost") ?? "");
+  if (!cost.success) return fail("Please fix the highlighted fields.", { driverCost: cost.error.issues[0].message });
   const qid = uuid.safeParse(form.get("quotationId"));
   let receiptId: string, ref: string;
   try {
+    if (cost.data) await setDriverCost(id.data, cost.data, me);
     const r = await completeTrip(id.data, {
       amount: p.data.amount, currency: "SAR", method: p.data.method, note: p.data.note || null, quotationId: qid.success ? qid.data : null,
       paidAt: new Date(`${p.data.paidOn}T12:00:00+03:00`),

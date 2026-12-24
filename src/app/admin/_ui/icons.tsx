@@ -25,5 +25,7 @@ export const Icon = {
   bell: () => <I><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" /></I>,
   logout: () => <I><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9" /></I>,
   spark: () => <I><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" /></I>,
+  money: () => <I><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></I>,
+  inbox: () => <I><path d="M4 13 6.5 5h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20" /></I>,
   car: () => <I><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7.5 16v2M16.5 16v2" /><circle cx="8" cy="12.5" r=".8" /><circle cx="16" cy="12.5" r=".8" /></I>,
 };

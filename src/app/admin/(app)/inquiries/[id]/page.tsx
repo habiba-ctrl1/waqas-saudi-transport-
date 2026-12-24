@@ -14,6 +14,11 @@ import {
   ArchiveButton, DeleteButton, CompleteForm, DriverForm, EditBookingForm, FollowUpForm, MessageCard, NoteForm, QuotationForm, QuoteStatusButtons, ReceiptActions,
   ReviewRequestButton, SendQuoteButton, StatusForm, ThanksButton,
 } from "./forms";
+import { suggestDrivers } from "@/lib/places";
+import { clientPrice, profitOf } from "@/lib/profit";
+import { triage } from "@/lib/lead-triage";
+import { MoneyForm } from "../../../_ui/money-form";
+import { Party } from "../../../_ui/ui";
 import { REVIEW_ACTIVITY, reviewRequestDue, reviewRequestHref, reviewRequestMessage } from "@/lib/review-request";
 import { COMPANY } from "@/config/company";
 import { priceTrip, ROUND_TRIP_MARKUP_SAR, suggestForInquiry } from "@/server/pricing/rate-card";
@@ -49,6 +54,11 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
   const quote = live.find((q) => q.status === "accepted") ?? live[0] ?? null;
   const paidTotal = d.receipts.filter((r) => !r.voidedAt).reduce((a, r) => a + Number(r.amount), 0);
   const completed = i.status === "completed";
+  const driverCost = i.driverCost === null ? null : Number(i.driverCost);
+  const client = clientPrice({ status: i.status, paid: paidTotal, quoted: quote ? Number(quote.amount) : null });
+  const profit = profitOf(client, driverCost);
+  const lead = triage({ ...i, phone: c.phone, email: c.email, earlierBookings: d.previous.filter((p) => p.status === "completed").length }, today);
+  const matches = suggestDrivers(drivers, { pickup: i.pickup, dropoff: i.dropoff, vehicle: quote?.vehicle ?? i.vehiclePref }).slice(0, 3).map((m) => ({ id: m.driver.id, name: m.driver.name, why: m.why }));
   const confirmed = stage === "confirmed";
   const now = new Date();
   const legs = rideLegs(i);
@@ -58,7 +68,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
   const msgQ = quote ? { amount: quote.amount, currency: quote.currency, vehicle: quote.vehicle, paymentMethod: quote.paymentMethod, reference: quote.reference } : null;
   const driverWa = waLink(i.driverPhone, driverMessage(msgB, msgC, msgQ));
   const defaultPay = sp.pay && sp.pay in { cash: 1, link: 1, stc_pay: 1, bank: 1, crypto: 1 } ? sp.pay : settings.defaultPayment;
-  const prefillAmount = quote?.amount ? String(Number(quote.amount)) : (sp.price ?? (rate ? String(rate.sellingSar) : ""));
+  const prefillAmount = quote?.amount ? String(Number(quote.amount)) : (sp.price ?? (i.priceSentAmount ? String(Number(i.priceSentAmount)) : null) ?? (rate ? String(rate.sellingSar) : ""));
 
   return (
     <>
@@ -85,6 +95,15 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
         </ol>
       )}
 
+      {completed && i.completedAt && now.getTime() - i.completedAt.getTime() < 60_000 && <Party id={i.id} />}
+      {lead && (
+        <div className={`callout lead-hint ${lead.heat ?? "old"}`}>
+          {lead.heat && <span className={`heat ${lead.heat}`}><i style={{ "--p": `${lead.score}%` } as React.CSSProperties} />{lead.heat[0].toUpperCase() + lead.heat.slice(1)}</span>}
+          <b>{lead.next}</b> <span>{lead.reasons.join(" · ")}</span>
+          <Link href={`/admin/leads/?tab=${lead.bucket}`}>Open in Smart inbox</Link>
+        </div>
+      )}
+
       <div className="detail">
         <div className="col">
           <section className="card rise">
@@ -104,6 +123,8 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
               ["Special requirements", i.specialRequirements ? <span className="pre">{i.specialRequirements}</span> : ""],
               ["Customer notes", i.customerNotes ? <span className="pre">{i.customerNotes}</span> : ""],
               ["Follow-up reminder", i.followUpAt],
+              ["Price sent", i.priceSentAt ? `${ksa(i.priceSentAt)}${i.priceSentAmount ? ` (${money(i.priceSentAmount)} on WhatsApp)` : ""}` : "Not yet"],
+              ["Messages from us", i.contactCount ? `${i.contactCount}, last ${ksa(i.lastContactAt)}` : ""],
               ["Sent from page", i.sourcePage],
               ["Campaign", attribution ? Object.entries(attribution).filter(([k]) => !HIDDEN_ATTRIBUTION_KEYS.includes(k)).map(([k, v]) => `${k}=${v}`).join(", ") : ""],
             ]} />
@@ -182,6 +203,12 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
           </section>
 
           <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
+            <h2><Icon.money />Client price, driver price, profit {profit !== null && <span className={`badge ${profit < 0 ? "lost" : "accepted"}`}>{profit < 0 ? "Loss" : "Profit"} {money(Math.abs(profit))}</span>}</h2>
+            <MoneyForm key={`${client}-${driverCost}`} id={i.id} client={client} driver={driverCost} />
+            <p className="hint">Optional and only for you. It never appears in a message, email or PDF. The client price is {completed && paidTotal > 0 ? "what you received" : "the quoted total"}.</p>
+          </section>
+
+          <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
             <h2><Icon.receipt />Payment &amp; receipt {paidTotal > 0 && <span className="badge accepted">Received {money(paidTotal)}</span>}</h2>
             {d.receipts.map((r) => (
               <div key={r.id} className="quote-item">
@@ -203,7 +230,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
             ) : (
               <>
                 <p className="muted">When the trip is done and the customer has paid, record it here. One button issues the PAID receipt, marks the trip completed and emails the receipt with your review link.</p>
-                <CompleteForm id={i.id} quotationId={quote?.id ?? ""} amount={paidTotal > 0 && quote ? String(Math.max(Number(quote.amount) - paidTotal, 0) || "") : prefillAmount} method={quote?.paymentMethod ?? defaultPay} today={today} canEmail={!!c.email} autoSend={settings.autoSendOnComplete} reviewLink={reviewLink} thanksExtra={hasThankYouExtras(settings)} />
+                <CompleteForm id={i.id} quotationId={quote?.id ?? ""} amount={paidTotal > 0 && quote ? String(Math.max(Number(quote.amount) - paidTotal, 0) || "") : prefillAmount} method={quote?.paymentMethod ?? defaultPay} driverCost={driverCost === null ? "" : String(driverCost)} today={today} canEmail={!!c.email} autoSend={settings.autoSendOnComplete} reviewLink={reviewLink} thanksExtra={hasThankYouExtras(settings)} />
               </>
             )}
           </section>
@@ -249,7 +276,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
 
           <section className="card rise" style={{ "--i": 3 } as React.CSSProperties}>
             <h2><Icon.car />Driver &amp; vehicle</h2>
-            <DriverForm key={i.updatedAt.getTime()} id={i.id} drivers={drivers} canEmail={!!c.email} d={{ driverId: i.driverId ?? "", driverName: i.driverName ?? "", driverPhone: i.driverPhone ?? "", vehicleModel: i.vehicleModel ?? "", vehiclePlate: i.vehiclePlate ?? "" }} />
+            <DriverForm key={i.updatedAt.getTime()} id={i.id} drivers={drivers} matches={matches} canEmail={!!c.email} d={{ driverId: i.driverId ?? "", driverName: i.driverName ?? "", driverPhone: i.driverPhone ?? "", vehicleModel: i.vehicleModel ?? "", vehiclePlate: i.vehiclePlate ?? "" }} />
           </section>
 
           {confirmed && (

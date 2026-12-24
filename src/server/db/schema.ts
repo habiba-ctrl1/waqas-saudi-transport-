@@ -60,6 +60,8 @@ export const drivers = pgTable("drivers", {
   vehicleModel: text("vehicle_model"),
   vehiclePlate: text("vehicle_plate"),
   notes: text("notes"),
+  /** Where the driver works: keys from src/lib/places.ts ("jeddah", "makkah", "cross_border", "kuwait"...). */
+  areas: jsonb("areas").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -100,6 +102,14 @@ export const inquiries = pgTable("inquiries", {
   driverPhone: text("driver_phone"),
   vehicleModel: text("vehicle_model"),
   vehiclePlate: text("vehicle_plate"),
+  /** What the driver is paid for this ride (SAR). Internal and optional: profit = client price - driver price, never stored. */
+  driverCost: numeric("driver_cost", { precision: 12, scale: 2 }),
+  /** When the customer got a price on any channel (email or WhatsApp), and the amount told on WhatsApp if there is no quotation yet. */
+  priceSentAt: timestamp("price_sent_at", { withTimezone: true }),
+  priceSentAmount: numeric("price_sent_amount", { precision: 12, scale: 2 }),
+  /** Last message the team sent (WhatsApp opened from the CRM, or a quotation email) and how many there were. */
+  lastContactAt: timestamp("last_contact_at", { withTimezone: true }),
+  contactCount: integer("contact_count").notNull().default(0),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   sourcePage: text("source_page"),
   idempotencyKey: text("idempotency_key"),
@@ -115,6 +125,8 @@ export const inquiries = pgTable("inquiries", {
   index("inquiries_status_created_idx").on(t.status, t.createdAt.desc()),
   index("inquiries_customer_idx").on(t.customerId),
   index("inquiries_dedupe_idx").on(t.dedupeHash, t.createdAt),
+  index("inquiries_pickup_date_idx").on(t.pickupDate),
+  check("inquiries_driver_cost_chk", sql`${t.driverCost} is null or ${t.driverCost} >= 0`),
   check("inquiries_pax_chk", sql`${t.adults} >= 1 and ${t.children} >= 0 and ${t.infants} >= 0 and ${t.largeBags} >= 0 and ${t.smallBags} >= 0`),
 ]).enableRLS();
 

@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import type { DriverRow } from "@/server/services/drivers";
+import { AREAS, CROSS_BORDER } from "@/lib/places";
 import { useResultToast } from "../../_ui/ui";
 import { saveDriverAction, toggleDriverAction } from "./actions";
 
@@ -16,6 +17,9 @@ export function DriverEditForm({ d }: { d?: DriverRow }) {
         <label>Car model<input name="vehicleModel" defaultValue={d?.vehicleModel ?? ""} maxLength={120} placeholder="Ford Taurus 2024" /></label>
         <label>Plate<input name="vehiclePlate" defaultValue={d?.vehiclePlate ?? ""} maxLength={30} /></label>
       </div>
+      <fieldset className="areas"><legend>Where they work</legend>
+        {[...AREAS, CROSS_BORDER].map((a) => <label key={a.key}><input type="checkbox" name="areas" value={a.key} defaultChecked={d?.areas.includes(a.key)} /><span>{a.label}</span></label>)}
+      </fieldset>
       <label>Notes (team only)<input name="notes" defaultValue={d?.notes ?? ""} maxLength={500} /></label>
       <div className="actions" style={{ marginTop: 0 }}><button className="btn" disabled={pending}>{pending ? "Saving…" : d ? "Save changes" : "Add driver"}</button></div>
       {s.error && <p className="err" role="alert">{s.error}</p>}
