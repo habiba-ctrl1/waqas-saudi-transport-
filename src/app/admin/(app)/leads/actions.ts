@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/session";
-import { closeLeads, logContact, undoPriceSent } from "@/server/services/leads";
+import { closeLeads, logContact, sendSorryEmail, undoPriceSent } from "@/server/services/leads";
 import { setFollowUp } from "@/server/services/bookings";
 import { addDays, ksaToday } from "@/lib/quotation";
 
@@ -21,6 +21,19 @@ export async function contacted(id: string, kind: string, amount?: string): Prom
   try { await logContact(uid.data, k.data, a?.data ?? null, me); } catch { return { ok: false, text: "Could not save this. Try again." }; }
   refresh();
   return { ok: true, text: k.data === "price" ? "Saved: price sent." : "Saved: message sent." };
+}
+
+/** Sends the email straight away (no mail app opens). */
+export async function sorryEmail(id: string, checked: boolean): Promise<LeadResult> {
+  const me = await requireAdmin();
+  const uid = uuid.safeParse(id);
+  if (!uid.success) return { ok: false, text: "Unknown enquiry." };
+  try {
+    const r = await sendSorryEmail(uid.data, checked === true, me);
+    refresh();
+    if (r.status === "accepted") return { ok: true, text: "Sorry email sent." };
+    return { ok: false, text: r.status === "skipped" ? `Not sent: ${r.reason}.` : r.status === "duplicate" ? "This email was already sent." : "The email could not be sent. Use WhatsApp, or try again." };
+  } catch { return { ok: false, text: "Could not finish this. Check the booking history before trying again." }; }
 }
 
 export async function notSent(id: string): Promise<LeadResult> {

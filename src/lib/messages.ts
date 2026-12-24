@@ -1,3 +1,4 @@
+import { CONTACT } from "@/config/contact";
 import { money, paymentLabel } from "./quotation";
 
 /**
@@ -88,16 +89,28 @@ export function thanksWhatsApp(b: MsgBooking, c: MsgCustomer): string {
 }
 
 /* ---------- Smart inbox: one text per situation, in the customer's language ---------- */
+/** Name for a greeting. Empty when the form had no real name ("Quick quote", a phone number); drops questions typed after it. */
+export const greetName = (name: string) => {
+  const n = name.split(/\s[-–—|]\s|[:؟?\n]/)[0].trim();
+  return /^quick quote/i.test(n) || n.includes("@") || !/\p{L}/u.test(n) || n.length > 60 ? "" : n;
+};
 export type LeadMessageKind = "price" | "follow" | "past_price" | "past_silent";
 export function leadMessage(kind: LeadMessageKind, b: MsgBooking, c: MsgCustomer, amount?: string | null): string {
   const ar = b.locale === "ar";
-  const route = ar ? `${b.pickup} إلى ${b.dropoff}` : `${b.pickup} to ${b.dropoff}`;
+  const route = b.dropoff === "TBC" ? b.pickup : ar ? `${b.pickup} إلى ${b.dropoff}` : `${b.pickup} to ${b.dropoff}`;
+  const who = greetName(c.name);
+  const hi = `${ar ? "مرحبًا" : "Hello"}${who ? ` ${who}` : ""}`;
   if (kind === "follow") return followUpWhatsApp(b, c);
   if (kind === "price") {
     const car = b.vehiclePref ? `, ${b.vehiclePref}` : "";
-    if (ar) return [`مرحبًا ${c.name}، شكرًا لتواصلكم مع RideSaudi.`, `بخصوص رحلتكم من ${route} بتاريخ ${b.pickupDate}${amount ? ":" : "."}`, amount ? `السعر: ${money(amount).replace("SAR ", "")} ريال.` : "نراجع التوفر ونرسل لكم السعر.", amount ? "هل ترغبون في تأكيد الحجز؟" : `عدد الركاب لدينا: ${b.adults + b.children}. هل هذا صحيح؟`].join("\n");
-    return [`Hello ${c.name}, thank you for contacting RideSaudi.`, `Your trip: ${route}, ${prettyDate(b.pickupDate)}${car}.`, amount ? `Price: ${money(amount)}.` : "We are checking availability and will send you the price.", amount ? "Shall we confirm the booking?" : `We have ${pax(b)} and ${bags(b)}. Is that right?`].join("\n");
+    if (ar) return [`${hi}، شكرًا لتواصلكم مع RideSaudi.`, `بخصوص رحلتكم من ${route} بتاريخ ${b.pickupDate}${amount ? ":" : "."}`, amount ? `السعر: ${money(amount).replace("SAR ", "")} ريال.` : "نراجع التوفر ونرسل لكم السعر.", amount ? "هل ترغبون في تأكيد الحجز؟" : `عدد الركاب لدينا: ${b.adults + b.children}. هل هذا صحيح؟`].join("\n");
+    return [`${hi}, thank you for contacting RideSaudi.`, `Your trip: ${route}, ${prettyDate(b.pickupDate)}${car}.`, amount ? `Price: ${money(amount)}.` : "We are checking availability and will send you the price.", amount ? "Shall we confirm the booking?" : `We have ${pax(b)} and ${bags(b)}. Is that right?`].join("\n");
   }
-  if (ar) return [`مرحبًا ${c.name}، معكم RideSaudi.`, kind === "past_silent" ? `نعتذر إن لم يصلكم ردنا قبل موعد رحلتكم ${route} (${b.pickupDate}).` : `أرسلنا لكم سابقًا سعر رحلة ${route} (${b.pickupDate}).`, "هل ما زلتم بحاجة إلى سيارة، أو لديكم تاريخ جديد؟"].join("\n");
-  return [`Hello ${c.name}, this is RideSaudi.`, kind === "past_silent" ? `We are sorry if you did not hear back from us before your trip from ${route} (${prettyDate(b.pickupDate)}).` : `We sent you a price earlier for ${route} (${prettyDate(b.pickupDate)}).`, "Do you still need a ride, or do you have a new date?"].join("\n");
+  if (kind === "past_silent") {
+    // \u2066..\u2069 keeps the number left-to-right inside Arabic text.
+    if (ar) return [`${hi}، معكم RideSaudi.`, `نعتذر منكم، رأينا طلبكم لرحلة ${route} (${b.pickupDate}) متأخرًا ولم نرد عليكم في الوقت المناسب.`, `في المرة القادمة راسلونا مباشرة على واتساب \u2066${CONTACT.whatsappDisplay}\u2069 وسنرد عليكم.`, "إن كنتم ما زلتم بحاجة إلى سيارة أو لديكم تاريخ جديد، يكفي الرد على هذه الرسالة."].join("\n");
+    return [`${hi}, this is RideSaudi.`, `We are sorry. We saw your request for ${route} (${prettyDate(b.pickupDate)}) late and did not reply to you in time.`, `Next time, please message us directly on WhatsApp at ${CONTACT.whatsappDisplay} and we will reply to you.`, "If you still need a ride or have a new date, just reply to this message."].join("\n");
+  }
+  if (ar) return [`${hi}، معكم RideSaudi.`, `أرسلنا لكم سابقًا سعر رحلة ${route} (${b.pickupDate}).`, "هل ما زلتم بحاجة إلى سيارة، أو لديكم تاريخ جديد؟"].join("\n");
+  return [`${hi}, this is RideSaudi.`, `We sent you a price earlier for ${route} (${prettyDate(b.pickupDate)}).`, "Do you still need a ride, or do you have a new date?"].join("\n");
 }

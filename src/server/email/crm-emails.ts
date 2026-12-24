@@ -9,8 +9,8 @@ import { receiptFilename, receiptPdfData, renderReceiptPdf } from "../pdf/receip
 import type { ReceiptBundle } from "../services/bookings";
 import { getSettings } from "../services/settings";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
-import { bookingRef } from "@/lib/messages";
-import { details, esc, layout, linkButton as button, type Rendered } from "./templates";
+import { bookingRef, leadMessage, type MsgBooking } from "@/lib/messages";
+import { BRAND, details, esc, layout, linkButton as button, type Rendered } from "./templates";
 
 /** Staff copy: BCC from the CRM settings, else the ADMIN_NOTIFY_EMAIL address. Never the customer's own address twice. */
 export async function copyRecipients(to: string): Promise<string[]> {
@@ -73,6 +73,30 @@ ${d.reviewUrl ? `<p>إن كان لديك دقيقة، تقييم قصير يسا
     "", `Need another ride? WhatsApp ${CONTACT.whatsappDisplay}`, "", "Kind regards,", "RideSaudi",
   ].join("\n");
   return { subject: `Thank you from RideSaudi${ar ? " | شكرًا لك" : ""}`, html, text };
+}
+
+/** "Sorry, we saw your message late": the same words as the WhatsApp text, with a button that opens a chat with us. */
+export function lateReplyEmail(b: MsgBooking, name: string): Rendered {
+  const ar = b.locale === "ar";
+  const text = leadMessage("past_silent", b, { name });
+  const [hello, ...lines] = text.split("\n");
+  const chat = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(ar ? `مرحبًا، أحتاج إلى سيارة. رقم طلبي السابق ${b.reference}.` : `Hello, I need a ride. My earlier request was ${b.reference}.`)}`;
+  const html = layout({
+    rtl: ar, title: ar ? "نعتذر عن التأخر في الرد" : "Sorry for our late reply",
+    bodyHtml: `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">${esc(hello)}</h2>
+${lines.map((l) => `<p>${esc(l)}</p>`).join("\n")}
+${button(chat, ar ? "راسلنا على واتساب" : "Message us on WhatsApp", BRAND.green)}`,
+  });
+  return { subject: ar ? `نعتذر عن التأخر في الرد - ${b.reference} - RideSaudi` : `Sorry for our late reply - ${b.reference} - RideSaudi`, html, text: `${text}\n\n${ar ? "واتساب" : "WhatsApp"}: ${chat}` };
+}
+
+/** Callers check first that this customer may get it (sorryFor). `attempt` changes only after a failed send, so a double click sends once. */
+export async function sendLateReplyEmail(b: MsgBooking & { id: string }, c: { name: string; email: string }, attempt: number): Promise<SendOutcome> {
+  const m = lateReplyEmail(b, c.name);
+  return sendEmail({
+    template: "late_reply", to: c.email, bcc: await copyRecipients(c.email), subject: m.subject, html: m.html, text: m.text,
+    relatedType: "inquiry", relatedId: b.id, idempotencyKey: `late-reply:${b.id}:${attempt}`,
+  });
 }
 
 /** Receipt email with the PAID PDF attached. */
