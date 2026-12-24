@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { db, schema } from "../db/client";
+import { syncLeadStages } from "../analytics";
 import { addDays, ksaToday, STATUS_GROUPS } from "@/lib/quotation";
 import { createInquiry, type NewInquiry } from "./inquiry";
 
@@ -154,7 +155,7 @@ export type PaymentInput = { amount: string; currency: string; method: string; p
  * several receipts (deposit + balance); completion is idempotent on the status.
  */
 export async function completeTrip(inquiryId: string, p: PaymentInput, actor: Actor, opts: { markCompleted: boolean } = { markCompleted: true }) {
-  return db().transaction(async (tx) => {
+  const row = await db().transaction(async (tx) => {
     const [inq] = await tx.select({ id: schema.inquiries.id, status: schema.inquiries.status }).from(schema.inquiries)
       .where(and(eq(schema.inquiries.id, inquiryId), isNull(schema.inquiries.deletedAt))).limit(1);
     if (!inq) throw new Error("not_found");
@@ -172,6 +173,8 @@ export async function completeTrip(inquiryId: string, p: PaymentInput, actor: Ac
     await tx.insert(schema.auditLogs).values({ actorId: actor.id, actorEmail: actor.email, action: "receipt.create", entity: "receipt", entityId: row.id, after: { ...p, reference } });
     return row;
   });
+  await syncLeadStages(inquiryId);
+  return row;
 }
 
 export async function getReceipt(id: string) {

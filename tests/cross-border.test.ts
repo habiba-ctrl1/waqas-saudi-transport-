@@ -109,7 +109,7 @@ describe.skipIf(!process.env.DATABASE_URL)("cross-border lead pipeline (isolated
 
 describe("inbound cross-border pages", () => {
   it("exist with EN + AR, crossborder service and links back from the outbound pages", () => {
-    const inbound = ["bahrain-to-dammam", "bahrain-to-riyadh", "doha-to-riyadh", "kuwait-to-dammam", "kuwait-to-riyadh", "dubai-to-riyadh"].map((s) => `services/intercity-transfers/${s}`);
+    const inbound = ["bahrain-to-dammam", "bahrain-to-riyadh", "doha-to-riyadh", "kuwait-to-dammam", "kuwait-to-riyadh", "dubai-to-riyadh", "doha-to-dammam"].map((s) => `services/intercity-transfers/${s}`);
     for (const path of inbound) {
       const p = pages.find((x) => x.path === path);
       expect(p, path).toBeDefined();

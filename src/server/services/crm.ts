@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "../db/client";
+import { syncLeadStages } from "../analytics";
 import type { InquiryStatus, QuotationInput } from "@/lib/quotation";
 
 /**
@@ -35,7 +36,7 @@ export async function getInquiry(id: string) {
 export type InquiryDetail = NonNullable<Awaited<ReturnType<typeof getInquiry>>>;
 
 export async function setInquiryStatus(id: string, status: InquiryStatus, actor: Actor) {
-  return db().transaction(async (tx) => {
+  await db().transaction(async (tx) => {
     const [before] = await tx.select({ status: schema.inquiries.status }).from(schema.inquiries).where(eq(schema.inquiries.id, id)).limit(1);
     if (!before) throw new Error("not_found");
     if (before.status === status) return;
@@ -43,6 +44,7 @@ export async function setInquiryStatus(id: string, status: InquiryStatus, actor:
     await tx.insert(schema.inquiryActivities).values({ inquiryId: id, actorId: actor.id, type: "status", summary: `Status: ${before.status} → ${status}` });
     await tx.insert(schema.auditLogs).values({ actorId: actor.id, actorEmail: actor.email, action: "inquiry.status", entity: "inquiry", entityId: id, before: { status: before.status }, after: { status } });
   });
+  await syncLeadStages(id);
 }
 
 /** Records that the admin opened the post-trip review message on WhatsApp, so the customer is asked only once. */
@@ -82,7 +84,7 @@ async function nextQuoteRef(tx: Tx, inquiryId: string) {
 export type QuotePricing = { rateId: string; rateVersion: string; tripType: string; vendorCostSar: number; suggestedSar: number; quotedSar: number; marginSar: number };
 
 export async function createQuotation(inquiryId: string, q: QuotationInput, actor: Actor, pricing?: QuotePricing) {
-  return db().transaction(async (tx) => {
+  const created = await db().transaction(async (tx) => {
     const [inq] = await tx.select({ status: schema.inquiries.status }).from(schema.inquiries)
       .where(and(eq(schema.inquiries.id, inquiryId), isNull(schema.inquiries.deletedAt))).limit(1).for("update");
     if (!inq) throw new Error("not_found");
@@ -102,6 +104,8 @@ export async function createQuotation(inquiryId: string, q: QuotationInput, acto
     await tx.insert(schema.auditLogs).values({ actorId: actor.id, actorEmail: actor.email, action: "quotation.create", entity: "quotation", entityId: row.id, after: { ...q } });
     return row;
   });
+  await syncLeadStages(inquiryId);
+  return created;
 }
 
 /** Corrects a quotation that has not gone out yet, keeping its number. A sent or confirmed one needs a revision instead. */
@@ -140,21 +144,23 @@ export async function getQuotation(id: string) {
 export type QuotationBundle = NonNullable<Awaited<ReturnType<typeof getQuotation>>>;
 
 export async function markQuotationSent(id: string, to: string, actor: Actor) {
-  await db().transaction(async (tx) => {
+  const inquiryId = await db().transaction(async (tx) => {
     const [q] = await tx.update(schema.quotations).set({ status: sql`case when ${schema.quotations.status} = 'accepted' then 'accepted'::quotation_status else 'sent'::quotation_status end`, sentAt: new Date(), sentTo: to, updatedAt: new Date() })
       .where(eq(schema.quotations.id, id)).returning({ inquiryId: schema.quotations.inquiryId, reference: schema.quotations.reference });
-    if (!q) return;
+    if (!q) return null;
     await tx.update(schema.inquiries).set({ status: "quotation_sent", updatedAt: new Date() })
       .where(and(eq(schema.inquiries.id, q.inquiryId), sql`${schema.inquiries.status} ::text not in ('accepted','booked','driver_assigned','completed','cancelled','lost')`));
     await tx.insert(schema.inquiryActivities).values({ inquiryId: q.inquiryId, actorId: actor.id, type: "quotation_sent", summary: `Quotation ${q.reference} emailed to ${to}`, meta: { quotationId: id } });
+    return q.inquiryId;
   });
+  if (inquiryId) await syncLeadStages(inquiryId);
 }
 
 export async function setQuotationStatus(id: string, status: "accepted" | "declined" | "cancelled", actor: Actor) {
-  await db().transaction(async (tx) => {
+  const inquiryId = await db().transaction(async (tx) => {
     const [q] = await tx.update(schema.quotations).set({ status, updatedAt: new Date() }).where(eq(schema.quotations.id, id))
       .returning({ inquiryId: schema.quotations.inquiryId, reference: schema.quotations.reference });
-    if (!q) return;
+    if (!q) return null;
     // Confirming a price must never move a booking backwards (driver already assigned, trip already completed).
     if (status === "accepted") {
       const moved = await tx.update(schema.inquiries).set({ status: "booked", updatedAt: new Date() })
@@ -162,7 +168,9 @@ export async function setQuotationStatus(id: string, status: "accepted" | "decli
       if (moved.length) await tx.insert(schema.inquiryActivities).values({ inquiryId: q.inquiryId, actorId: actor.id, type: "status", summary: "Status: → booked" });
     }
     await tx.insert(schema.inquiryActivities).values({ inquiryId: q.inquiryId, actorId: actor.id, type: "quotation", summary: `Quotation ${q.reference} marked ${status}` });
+    return q.inquiryId;
   });
+  if (inquiryId) await syncLeadStages(inquiryId);
 }
 
 export async function quotationCounts() {

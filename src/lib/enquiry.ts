@@ -53,7 +53,13 @@ export const usesVehicleCount = (service: string) => VEHICLES_SERVICES.includes(
 export const ATTRIBUTION_KEYS = [
   "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
   "gclid", "gbraid", "wbraid", "msclkid", "fbclid", "landing", "referrer",
+  // GA4 browser id from the _ga cookie (pseudonymous). Lets CRM stages (qualified, quoted, booked, completed) be sent to
+  // GA4 against the same visitor, so they are credited to the original source/campaign. Hidden in the CRM and emails.
+  "ga_cid",
 ] as const;
+
+/** Attribution keys that are plumbing, not something staff need to read. */
+export const HIDDEN_ATTRIBUTION_KEYS: readonly string[] = ["ga_cid"];
 
 export type FieldErrorCode = "required" | "returnDate" | "service" | "phone" | "email" | "date" | "number" | "consent";
 export type FieldErrors = Partial<Record<keyof EnquiryInput, FieldErrorCode>>;

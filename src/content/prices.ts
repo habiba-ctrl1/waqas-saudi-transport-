@@ -55,6 +55,7 @@ export const PRICE_FROM: Record<string, PriceRow> = {
   "services/intercity-transfers/bahrain-to-riyadh": empty(),
   "services/intercity-transfers/doha-to-riyadh": empty(),
   "services/intercity-transfers/kuwait-to-dammam": empty(),
+  "services/intercity-transfers/doha-to-dammam": empty(),
   "services/intercity-transfers/kuwait-to-riyadh": empty(),
   "services/intercity-transfers/dubai-to-riyadh": empty(),
   "services/intercity-transfers/dammam-to-dubai": empty(),
