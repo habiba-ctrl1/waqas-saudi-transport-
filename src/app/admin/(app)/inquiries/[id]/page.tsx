@@ -254,9 +254,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
               ["Email", c.email ? <a href={`mailto:${c.email}?subject=${encodeURIComponent(`RideSaudi ${i.reference}`)}`}>{c.email}</a> : "—"],
             ]} />
             <div className="actions">
-              {waLink(c.phone, `Hello ${c.name}, this is RideSaudi about your request ${i.reference} (${i.pickup} to ${i.dropoff}).`) && (
-                <a className="btn wa sm" href={waLink(c.phone, `Hello ${c.name}, this is RideSaudi about your request ${i.reference} (${i.pickup} to ${i.dropoff}).`)!} target="_blank" rel="noopener noreferrer"><Icon.whatsapp />WhatsApp customer</a>
-              )}
+              {waLink(c.phone, "") && <Link className="btn wa sm" href={`/admin/send/${i.id}/`}><Icon.whatsapp />WhatsApp customer</Link>}
             </div>
             {d.previous.length > 0 && <>
               <h3>Earlier bookings</h3>

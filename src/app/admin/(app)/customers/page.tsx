@@ -41,7 +41,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
               <td>{c.priceSent
                 ? <><span className="badge accepted"><Icon.check />Given</span>{c.priceAmount && <b style={{ display: "block", marginTop: 4 }}>{sar(c.priceAmount)}</b>}{c.priceSentAt && <small>{ksaDate(c.priceSentAt)}</small>}</>
                 : <><span className="badge lost">Not given</span>{c.lastBookingId && ["new", "pending", "quoted"].includes(stageOf(c.lastStatus ?? "")) && <PriceMark id={c.lastBookingId} old={(c.lastDate ?? "") < today} />}</>}</td>
-              <td>{c.phone && <>{waLink(c.phone, "") ? <a href={waLink(c.phone, "")!} target="_blank" rel="noopener noreferrer"><Icon.whatsapp /> {c.phone}</a> : c.phone}<br /></>}<small>{c.email}</small></td>
+              <td>{c.phone && <>{!waLink(c.phone, "") ? c.phone : c.lastBookingId ? <Link href={`/admin/send/${c.lastBookingId}/`}><Icon.whatsapp /> {c.phone}</Link> : <a href={waLink(c.phone, "")!} target="_blank" rel="noopener noreferrer"><Icon.whatsapp /> {c.phone}</a>}<br /></>}<small>{c.email}</small></td>
               <td>{c.bookings}</td>
               <td className="num">{Number(c.spent) > 0 ? sar(c.spent) : "—"}</td>
               <td>{c.lastBookingId ? <Link href={`/admin/inquiries/${c.lastBookingId}/`}>{c.lastRoute}</Link> : "—"}</td>

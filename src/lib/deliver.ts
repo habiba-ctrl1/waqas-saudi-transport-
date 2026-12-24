@@ -120,7 +120,9 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
   const hello = ar
     ? `مرحبًا ${lead.name}، معكم RideSaudi بخصوص طلبكم${meta.reference ? ` ${meta.reference}` : ""}: ${lead.pickup} إلى ${lead.dropoff}.`
     : `Hello ${lead.name}, this is RideSaudi about your request${meta.reference ? ` ${meta.reference}` : ""}: ${lead.pickup} to ${lead.dropoff}.`;
-  const wa = waLink(lead.phone, hello);
+  // Saved leads open the CRM send page: type the price, then WhatsApp Business opens with the message ready.
+  const direct = waLink(lead.phone, hello);
+  const wa = direct && meta.inquiryId ? `${SITE_URL}/admin/send/${meta.inquiryId}/` : direct;
   const crm = meta.reference ? `${SITE_URL}/admin/inquiries/${meta.inquiryId ? `${meta.inquiryId}/` : `?q=${encodeURIComponent(meta.reference)}`}` : null;
   const chip = (t: string, bg: string, fg: string) => `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:12px;background:${bg};color:${fg};font-size:12px;font-weight:700">${esc(t)}</span>`;
   const ask = (label ? label.line : leadCheckLine(meta.check ?? checkLead(lead)).replace("Lead check: ", "")).replace(/^(in)?complete( details)?\.\s*/i, "");
@@ -130,7 +132,7 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
     grade ? chip(`GRADE ${grade.grade}`, grade.grade === "A" || grade.grade === "B" ? "#DCFCE7" : "#FEE2E2", grade.grade === "A" || grade.grade === "B" ? "#166534" : "#991B1B") : "",
     check.complete ? "" : chip("INCOMPLETE DETAILS", "#FEF3C7", "#78350F"),
   ].join("");
-  const buttons = [crm ? [crm, "Open in CRM & send price", BRAND.blue] : null, wa ? [wa, "WhatsApp customer", BRAND.green] : null].filter((b): b is string[] => !!b);
+  const buttons = [crm ? [crm, "Open in CRM", BRAND.blue] : null, wa ? [wa, meta.inquiryId ? "Send price on WhatsApp" : "WhatsApp customer", BRAND.green] : null].reverse().filter((b): b is string[] => !!b);
   const shown = sections.map(([title, rows]) => [title, rows.map(([k, v]): [string, string] => [k, k === "Service" ? serviceName(v) : v ?? ""]).filter(([, v]) => v)] as const).filter(([, rows]) => rows.length);
   const html = layout({
     internal: true, title: `${banner} ${ref}`, preheader: `${when} · ${lead.name} · ${lead.phone}`,

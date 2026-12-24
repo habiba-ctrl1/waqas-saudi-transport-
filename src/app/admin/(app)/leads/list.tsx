@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { BUCKET_INFO, type Bucket, type Heat, type LeadMessageKindFor } from "@/lib/lead-triage";
 import { leadMessage, prettyDate, waLink } from "@/lib/messages";
+import { openChat } from "@/lib/wa-business";
 import { Icon } from "../../_ui/icons";
 import { toast } from "../../_ui/ui";
 import { closeMany, contacted, notSent, remindIn, type LeadResult } from "./actions";
@@ -54,7 +55,7 @@ function Card({ l, tab, n, picked, onPick }: { l: LeadCard; tab: Bucket; n: numb
         <b className="next"><Icon.spark />{l.next}</b>
         {tab === "price" && <label className="amount"><span>Price (SAR), optional</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.trim())} placeholder="900" /></label>}
         <div className="actions">
-          {href ? <button type="button" className="btn wa sm" disabled={pending} onClick={() => { window.open(href, "_blank", "noopener,noreferrer"); run(() => contacted(l.id, log, log === "price" ? amount : undefined)); }}>
+          {href ? <button type="button" className="btn wa sm" disabled={pending} onClick={() => { openChat(href); run(() => contacted(l.id, log, log === "price" ? amount : undefined)); }}>
             {wa ? <Icon.whatsapp /> : <Icon.mail />}{tab === "price" ? (good ? "Send price" : "Say hello") : past ? "Ask once" : "Follow up"}
           </button> : <span className="err">No phone or email</span>}
           {tab === "price" && <button type="button" className="btn soft sm" disabled={pending} onClick={() => run(() => contacted(l.id, "price", good ? amount : undefined))}>Already sent</button>}

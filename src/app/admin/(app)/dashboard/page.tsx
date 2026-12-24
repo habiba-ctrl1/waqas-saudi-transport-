@@ -105,7 +105,7 @@ export default async function Dashboard() {
         </section>
         <section className="card rise" style={r()}>
           <h2><Icon.spark />Answer these first <Link href="/admin/leads/" className="more">See all</Link></h2>
-          {todo.length === 0 ? <p className="muted">Everyone has been answered.</p> : <ul className="list">{todo.map((t) => <li key={t.id}><Link href={`/admin/inquiries/${t.id}/`} className="row"><span><b><bdi>{t.pickup}</bdi> → <bdi>{t.dropoff}</bdi></b><small>{t.name} · {t.next}</small></span><span className={`heat ${t.heat}`}><i style={{ "--p": `${t.score}%` } as React.CSSProperties} />{t.heat === "hot" ? "Hot" : t.heat === "warm" ? "Warm" : "Cold"}</span></Link></li>)}</ul>}
+          {todo.length === 0 ? <p className="muted">Everyone has been answered.</p> : <ul className="list">{todo.map((t) => <li key={t.id} className="with-wa"><Link href={`/admin/inquiries/${t.id}/`} className="row"><span><b><bdi>{t.pickup}</bdi> → <bdi>{t.dropoff}</bdi></b><small>{t.name} · {t.next}</small></span><span className={`heat ${t.heat}`}><i style={{ "--p": `${t.score}%` } as React.CSSProperties} />{t.heat === "hot" ? "Hot" : t.heat === "warm" ? "Warm" : "Cold"}</span></Link>{t.phone && <Link href={`/admin/send/${t.id}/`} className="btn wa sm" aria-label={`WhatsApp ${t.name}`}><Icon.whatsapp /></Link>}</li>)}</ul>}
           {passed > 0 && <p className="hint" style={{ marginTop: 10 }}>{passed} old enquir{passed === 1 ? "y has" : "ies have"} a travel date that passed. <Link href="/admin/leads/?tab=past_silent">Clean them up</Link></p>}
         </section>
       </div>

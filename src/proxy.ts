@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { safeNext } from "@/lib/wa-business";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
@@ -28,7 +29,9 @@ async function admin(request: NextRequest) {
   if (!data.user && !isLogin) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
-    url.search = "";
+    // Remember the page (for example the one a button in the alert email opens) so sign-in continues there.
+    const next = safeNext(path + request.nextUrl.search);
+    url.search = next ? `?next=${encodeURIComponent(next)}` : "";
     return NextResponse.redirect(url);
   }
   return response;

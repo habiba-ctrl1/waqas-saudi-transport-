@@ -6,6 +6,7 @@ import {
   saveDriverInfo, saveFollowUp, saveNote, saveQuotation, voidReceiptAction, type ActionState,
 } from "./actions";
 import { INQUIRY_STATUSES, PAYMENT_METHODS, statusLabel } from "@/lib/quotation";
+import { openChat } from "@/lib/wa-business";
 import { Icon } from "../../../_ui/icons";
 import { CopyButton, useResultToast } from "../../../_ui/ui";
 
@@ -113,7 +114,7 @@ export function ReviewRequestButton({ id, href, asked }: { id: string; href: str
   return (
     <form action={act} className="inline">
       <input type="hidden" name="id" value={id} />
-      <button className="btn wa" disabled={pending} onClick={() => window.open(href, "_blank", "noopener,noreferrer")}>
+      <button className="btn wa" disabled={pending} onClick={() => openChat(href)}>
         <Icon.whatsapp />{asked ? "Open the review message again" : "Ask for a review on WhatsApp"}
       </button>
       <Msg s={s} />

@@ -1,4 +1,5 @@
 "use client";
+import { openChat } from "@/lib/wa-business";
 import { useActionState } from "react";
 import { changePartnerStatus, logWhatsApp, removePartner, reviewDocument, savePartnerNote, toggleCheck, type ActionState } from "./actions";
 import { CHECK_LABEL, PARTNER_STATUSES, STATUS_LABEL, type Check } from "@/lib/partner";
@@ -60,7 +61,7 @@ export function PartnerNoteForm({ id }: { id: string }) {
 export function WhatsAppButton({ id, href }: { id: string; href: string }) {
   const [s, act] = useActionState(logWhatsApp, {});
   return (
-    <form action={act} onSubmit={() => window.open(href, "_blank", "noopener")} className="inline">
+    <form action={act} onSubmit={() => openChat(href)} className="inline">
       <input type="hidden" name="id" value={id} />
       <button className="btn wa">Open WhatsApp chat</button>
       <Msg s={s} />

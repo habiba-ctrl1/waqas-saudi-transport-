@@ -1,6 +1,6 @@
 import "server-only";
 import { CONTACT } from "@/config/contact";
-import { prettyDate, prettyTime, waLink, driverMessage } from "@/lib/messages";
+import { prettyDate, prettyTime, waLink } from "@/lib/messages";
 import { timeLeft, type ReminderKind, type RideLeg } from "@/lib/reminders";
 import { SITE_URL } from "@/lib/site";
 import type { schema } from "../db/client";
@@ -26,8 +26,10 @@ export function rideReminderEmail({ inquiry: i, customer: c, leg, kind, now }: R
     ["Driver", i.driverName ? `${i.driverName}${i.driverPhone ? `, ${i.driverPhone}` : ""}` : "NOT ASSIGNED YET"],
   ];
   const crm = `${SITE_URL.replace(/\/$/, "")}/admin/inquiries/${i.id}/`;
-  const wa = waLink(c.phone, `Hello ${c.name}, this is RideSaudi about your ride from ${from} to ${to} on ${date}.`);
-  const drv = i.driverName ? waLink(i.driverPhone, driverMessage(i, c, null)) : null;
+  // Both links go through the CRM send page, which opens WhatsApp Business with the message ready.
+  const send = `${SITE_URL.replace(/\/$/, "")}/admin/send/${i.id}/`;
+  const wa = waLink(c.phone, "") ? `${send}${back ? "?leg=return" : ""}` : null;
+  const drv = i.driverName && waLink(i.driverPhone, "") ? `${send}?to=driver` : null;
   const warn = i.driverName ? "" : `<p style="background:#fef3c7;color:#78350f;padding:10px 14px;border-radius:6px"><b>No driver is assigned.</b> Open the booking and choose one.</p>`;
   const html = layout({
     internal: true, title: "Ride reminder",

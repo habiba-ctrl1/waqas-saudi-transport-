@@ -88,11 +88,14 @@ export function thanksWhatsApp(b: MsgBooking, c: MsgCustomer): string {
 }
 
 /* ---------- Smart inbox: one text per situation, in the customer's language ---------- */
-export type LeadMessageKind = "price" | "follow" | "past_price" | "past_silent";
+export type LeadMessageKind = "price" | "follow" | "past_price" | "past_silent" | "hello";
 export function leadMessage(kind: LeadMessageKind, b: MsgBooking, c: MsgCustomer, amount?: string | null): string {
   const ar = b.locale === "ar";
   const route = ar ? `${b.pickup} إلى ${b.dropoff}` : `${b.pickup} to ${b.dropoff}`;
   if (kind === "follow") return followUpWhatsApp(b, c);
+  if (kind === "hello") return ar
+    ? `مرحبًا ${c.name}، معكم RideSaudi بخصوص رحلتكم من ${route} بتاريخ ${b.pickupDate}.`
+    : `Hello ${c.name}, this is RideSaudi about your trip from ${route} on ${prettyDate(b.pickupDate)}.`;
   if (kind === "price") {
     const car = b.vehiclePref ? `, ${b.vehiclePref}` : "";
     if (ar) return [`مرحبًا ${c.name}، شكرًا لتواصلكم مع RideSaudi.`, `بخصوص رحلتكم من ${route} بتاريخ ${b.pickupDate}${amount ? ":" : "."}`, amount ? `السعر: ${money(amount).replace("SAR ", "")} ريال.` : "نراجع التوفر ونرسل لكم السعر.", amount ? "هل ترغبون في تأكيد الحجز؟" : `عدد الركاب لدينا: ${b.adults + b.children}. هل هذا صحيح؟`].join("\n");

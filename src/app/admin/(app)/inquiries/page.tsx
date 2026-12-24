@@ -99,7 +99,7 @@ export default async function Inquiries({ searchParams }: { searchParams: Promis
                 return <>{client !== null && <b>{sar(client)}</b>}{profit !== null && <><br /><small>our revenue {sar(profit)}</small></>}{client === null && <small>{r.priceSentAt ? "Sent" : "Not sent"}</small>}</>;
               })()}</td>
               <td><StatusBadge status={r.status} />{r.driverName && <><br /><small>{r.driverName}</small></>}</td>
-              <td><RowActions id={r.id} status={r.status} wa={waLink(r.phone, `Hello ${r.name}, this is RideSaudi about your transfer enquiry.`)} /></td>
+              <td><RowActions id={r.id} status={r.status} wa={!!waLink(r.phone, "")} /></td>
               <td>{r.createdAt.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</td>
             </tr>))}</tbody>
         </table></div>)}

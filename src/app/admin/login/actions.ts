@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { authClient, authConfigured } from "@/server/auth/supabase";
 import { getAdmin } from "@/server/auth/session";
+import { safeNext } from "@/lib/wa-business";
 import { allow } from "@/server/services/ratelimit";
 
 const schema = z.object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(200) });
@@ -32,7 +33,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
     await supabase.auth.signOut();
     return { error: "This account does not have CRM access." };
   }
-  redirect("/admin/dashboard");
+  redirect(safeNext(form.get("next")) ?? "/admin/dashboard");
 }
 
 export async function logout() {
