@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { db, schema } from "./db/client";
 import { pendingStages } from "@/lib/lead-stages";
-import { pageGroup } from "@/lib/analytics";
 
 /**
  * Server-side GA4 events (Measurement Protocol) for things that happen in the CRM, not on the public site.
@@ -56,15 +55,12 @@ export async function syncLeadStages(inquiryId: string) {
     const [quote] = await db().select({ amount: schema.quotations.amount, currency: schema.quotations.currency, status: schema.quotations.status })
       .from(schema.quotations).where(and(eq(schema.quotations.inquiryId, inquiryId), ne(schema.quotations.status, "cancelled")))
       .orderBy(desc(schema.quotations.createdAt)).limit(1);
-    const clean = (v: string | undefined, n = 100) => (v ?? "").replace(/[^\w.\-/ ]/g, "").slice(0, n);
+    const clean = (v: string, n: number) => v.replace(/[^\w.\-/ ]/g, "").slice(0, n);
+    // The privacy policy says landing page, referrer and campaign tags are not sent to analytics: never add them here.
+    // GA4 credits the source itself through client_id.
     const base = {
       service: clean(inq.serviceKey ?? "", 40),
       language: inq.locale === "ar" ? "ar" : "en",
-      page_group: attr.landing ? pageGroup(attr.landing) : "other",
-      landing_page: clean(attr.landing),
-      lead_source: clean(attr.utm_source || attr.referrer || (attr.gclid ? "google" : "") || "direct"),
-      lead_medium: clean(attr.utm_medium || (attr.gclid ? "cpc" : attr.referrer ? "referral" : "none")),
-      lead_campaign: clean(attr.utm_campaign),
     };
     const events = todo.map((stage) => {
       const amount = quote ? Number(quote.amount) : NaN;

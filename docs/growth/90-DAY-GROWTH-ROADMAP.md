@@ -4,8 +4,8 @@ Target: 2–3 qualified cross-border enquiries a day. Measured in the CRM (quali
 No ranking or booking dates are promised; organic results for a low-authority domain take months.
 
 ## Week 1 (owner approvals needed)
-- Deploy branch claude/ridesaudi-growth-2026-12-20: lead-stage tracking, apex → www redirect, doha-to-dammam. IndexNow for the
-  new URLs; verify the apex redirect live.
+- Deploy branch claude/ridesaudi-growth-2026-12-20: lead-stage tracking, doha-to-dammam. IndexNow for the
+  new URLs.
 - GA4: Measurement Protocol secret into Hostinger env (`GA4_API_SECRET`); link GA4 ↔ GSC.
 - Decide on Google Ads (48-HOUR-LEAD-ACQUISITION-PLAN.md): account, test budget, approve copy.
 - GSC sign-in: request indexing for doha-to-dammam (EN/AR) and the uncrawled P1 money pages.
@@ -38,5 +38,5 @@ No ranking or booking dates are promised; organic results for a low-authority do
 | Leads (generate_lead), qualified, quotations, bookings, completed rides | CRM (truth) + GA4 stage events |
 | Cost per qualified lead, by campaign and ad group | Google Ads + GA4 |
 | WhatsApp click → lead rate | GA4 |
-| Split by route, airport, country, EN vs AR | GA4 `page_group`, `landing_page`, `language` |
+| Split by route, airport, country, EN vs AR | CRM; GA4 `page_group`, `language` |
 | Revenue and margin | CRM receipts (when recorded) |

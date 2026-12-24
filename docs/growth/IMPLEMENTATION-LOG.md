@@ -1,6 +1,6 @@
 # Implementation log
 
-Branch: `claude/ridesaudi-growth-2026-12-20`, from waqas/main 26c0bbf. **Not pushed, not deployed.**
+Branch: `claude/ridesaudi-growth-2026-12-20`, from waqas/main 26c0bbf. Merged with waqas/main 5759ce9 and pushed on 2026-12-24.
 
 ## 2026-12-20
 
@@ -22,6 +22,8 @@ Branch: `claude/ridesaudi-growth-2026-12-20`, from waqas/main 26c0bbf. **Not pus
 - Hooked after the transaction in `setInquiryStatus`, `createQuotation`, `markQuotationSent`, `setQuotationStatus`
   (src/server/services/crm.ts) and `completeTrip` (src/server/services/bookings.ts).
 - Tests: tests/lead-stages.test.ts (6). Full suite: 36 files, 259 passed, 1 skipped. tsc clean.
+- 24 Dec, before deploy: landing/campaign parameters removed (they contradicted the privacy policy) and collection of `ga_cid`
+  gated behind `NEXT_PUBLIC_LEAD_STAGES=1`, off by default.
 - Needs `GA4_API_SECRET` on Hostinger (CONVERSION-TRACKING-PLAN.md).
 
 ### 2. New page: Doha → Dammam / Al Khobar (EN + AR)
@@ -37,9 +39,9 @@ Branch: `claude/ridesaudi-growth-2026-12-20`, from waqas/main 26c0bbf. **Not pus
   Service + FAQPage + BreadcrumbList JSON-LD, in sitemaps/routes-en.xml and llms.txt. Mobile 375 px Arabic render OK
   (form, sticky WhatsApp/quote bar). Form not submitted (would create a real CRM lead).
 
-### 3. Apex host → www (308)
-- Live finding: https://ridesaudi.com/<any page> returned 200 (duplicate host since the Hostinger move).
-- src/lib/apex.ts + first check in src/proxy.ts; tests/apex.test.ts (2).
+### 3. Apex host → www
+- Found the bare domain answering 200 on every page. A parallel session fixed the same thing first (301 in src/proxy.ts,
+  22d4bde, live), so this branch's own version was dropped at merge on 24 Dec.
 
 ### Docs
 docs/growth/*.md (this folder).

@@ -60,6 +60,8 @@ export function gaClientId(cookie: string, search = ""): string {
 export function readAttribution(): Record<string, string> {
   if (typeof window === "undefined") return {};
   const out = { ...(read() ?? {}) };
+  // Off until the owner approves privacy-policy wording for it: storing the GA id with an enquiry is not disclosed yet.
+  if (process.env.NEXT_PUBLIC_LEAD_STAGES !== "1") return out;
   try {
     const cid = gaClientId(document.cookie, window.location.search);
     if (cid) out.ga_cid = cid;

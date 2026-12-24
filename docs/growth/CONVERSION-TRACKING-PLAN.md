@@ -3,6 +3,10 @@
 Checked in code: 2026-12-20 (src/lib/analytics.ts, src/lib/attribution.ts, src/server/analytics.ts, CRM services).
 Earlier verification on the live site: docs/GA4-ADDENDUM-2026-12-10.md, docs/GA4-TRACKING-SETUP.md.
 
+**Status 2026-12-24: the lead-stage events are deployed but switched OFF.** The privacy policy does not yet say that the GA4
+browser id is stored with an enquiry, so nothing is collected or sent until (1) the owner approves the wording and it is
+published in EN + AR, (2) `NEXT_PUBLIC_LEAD_STAGES=1` and `GA4_API_SECRET` are set on Hostinger, (3) the app is rebuilt.
+
 ## The funnel, and what records each step
 | Step (brief's name) | Event / record | Where it fires | Counts as |
 |---|---|---|---|
@@ -29,8 +33,9 @@ The CRM (inquiries table) stays the source of truth. GA4 numbers are for attribu
 3. Each sent stage is written to the inquiry's activity log (`ga_stage`), so it is never sent twice, even if the status goes
    back and forth. Stages are cumulative: new → booked sends qualified_lead, quotation_sent and booking_confirmed.
 4. Not sent: enquiries without a GA cookie (blocked, or typed in by staff), test visits, and anything while the secret is
-   missing. Parameters: `service`, `language`, `page_group`, `landing_page`, `lead_source`, `lead_medium`, `lead_campaign`,
-   and `value`/`currency` on booking and completion. Never names, phones, emails or references.
+   missing. Parameters: `service`, `language`, and `value`/`currency` on booking and completion. Never names, phones, emails
+   or references, and never the landing page, referrer or campaign tags (the privacy policy says those are not sent to analytics;
+   GA4 finds the source through the client id).
 
 ## Owner actions needed (GA4 Admin, signed in as the property owner)
 1. **Create a Measurement Protocol API secret**: Admin → Data streams → the web stream → Measurement Protocol API secrets →
@@ -39,7 +44,7 @@ The CRM (inquiries table) stays the source of truth. GA4 numbers are for attribu
 2. Mark `qualified_lead` and `booking_confirmed` as key events once they first appear (Admin → Events). Keep
    `generate_lead` and `whatsapp_click`. Do **not** mark `quotation_sent` or `ride_completed` as key events for Ads bidding
    until there are enough of them; they are still reported.
-3. Optional custom dimensions (event scope): `lead_source`, `lead_medium`, `lead_campaign`, `service`.
+3. Optional custom dimension (event scope): `service`.
 4. Link GA4 to Search Console and, when Ads starts, to Google Ads; import `qualified_lead` as the Ads conversion
    (see 48-HOUR-LEAD-ACQUISITION-PLAN.md).
 
@@ -49,5 +54,5 @@ The CRM (inquiries table) stays the source of truth. GA4 numbers are for attribu
   checking_availability in the CRM, and look for `qualified_lead` in GA4 Realtime. Then mark the test lead lost.
 
 ## Reporting (weekly)
-By route (`landing_page`), by `page_group` (cross_border / airport / route / city), by language, by source/medium:
+Browser events by `page_group` and `language`; CRM by route and campaign; GA4 stages by first user source/medium:
 leads (generate_lead), qualified leads, quotations, bookings, completed rides, booking value. Cost per qualified lead once Ads runs.

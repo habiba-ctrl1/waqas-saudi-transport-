@@ -1012,5 +1012,99 @@
       "trip": "Trip type",
       "duration": "Duration"
     }
+  },
+  "lux": {
+    "cta": "Request a Recovery Quote",
+    "whatsappCta": "WhatsApp Enquiry",
+    "whatsappNumber": "WhatsApp only:",
+    "wa": "Hello RideSaudi, I need luxury car recovery or transport: {topic}. Car: ___. Condition: ___. From: ___. To: ___.",
+    "trust": {
+      "one": "Method matched to your car's clearance",
+      "two": "One written price before anything moves",
+      "three": "Independent recovery partners, confirmed per job"
+    },
+    "notice": "An enquiry is not a confirmed booking. Truck type, availability and price are confirmed with you first.",
+    "methodsEyebrow": "Recovery methods",
+    "methodsTitle": "Three ways to move a high-value car",
+    "methodNames": {
+      "half_down": "Hydraulic half-down",
+      "full_down": "Hydraulic full-down",
+      "enclosed": "Fully enclosed"
+    },
+    "methodLines": {
+      "half_down": "Deck slides back and tilts to the road. For luxury saloons and SUVs with normal clearance.",
+      "full_down": "Whole deck lowers almost flat. For supercars, lowered cars and sunk air suspension.",
+      "enclosed": "A closed carrier. For long trips, classics, collectibles and new cars."
+    },
+    "readMore": "Read more",
+    "photoCaption": "Example of an open hydraulic deck. The truck for your car is confirmed in the quotation.",
+    "coverageMore": "Recovery details for this city",
+    "quoteEyebrow": "Luxury recovery enquiry",
+    "quoteTitle": "Request a recovery quote",
+    "quoteText": "Tell us about the car and the route. We reply on WhatsApp with the suitable method, the truck and one price.",
+    "quoteNotice": "RideSaudi arranges the job through independent recovery partners. Nothing is sent before you accept the price.",
+    "form": {
+      "title": "Luxury car recovery enquiry",
+      "car": "Your car",
+      "route": "Pickup and destination",
+      "service": "Service and date",
+      "you": "Your details",
+      "name": "Your name",
+      "phone": "WhatsApp number",
+      "phoneHint": "Include the country code, for example +966.",
+      "email": "Email (optional, for a copy)",
+      "make": "Vehicle make",
+      "makeHint": "For example: Lamborghini, Rolls-Royce, Porsche.",
+      "model": "Vehicle model",
+      "modelHint": "For example: Huracán, Cullinan, 911 GT3.",
+      "year": "Year (optional)",
+      "condition": "Vehicle condition",
+      "conditions": {
+        "running": "Running normally",
+        "not_starting": "Not starting",
+        "accident": "Accident damaged",
+        "mechanical": "Mechanical failure",
+        "low_clearance": "Low ground clearance",
+        "other": "Other"
+      },
+      "pickupCity": "Pickup city",
+      "pickupLocation": "Pickup location",
+      "locationHint": "District, building, showroom or a Google Maps link.",
+      "dropoffCity": "Destination city",
+      "dropoffLocation": "Destination location",
+      "method": "Required service",
+      "methods": {
+        "half_down": "Hydraulic half-down recovery",
+        "full_down": "Hydraulic full-down recovery",
+        "enclosed": "Fully enclosed transportation",
+        "recommend": "I need a professional recommendation"
+      },
+      "date": "Preferred pickup date",
+      "notes": "Additional instructions (optional)",
+      "notesHint": "Basement height, nose lift, paint film, keys, flexible dates. After sending you can share photos on WhatsApp with your reference.",
+      "choose": "Choose",
+      "consent": "I agree that RideSaudi may use these details to respond to my request, as described in the <privacy>Privacy Policy</privacy>.",
+      "submit": "Request a Recovery Quote",
+      "sending": "Sending…",
+      "reference": "Your reference: {ref}.",
+      "photosWhatsApp": "Send car photos on WhatsApp",
+      "sendOnWhatsApp": "Send these details on WhatsApp",
+      "whatsappMessage": "Hello RideSaudi, luxury car recovery request {ref}. Car: {car}. Condition: {condition}. Service: {method}. From: {pickup}. To: {dropoff}. Date: {date}. I will send photos here.",
+      "status": {
+        "success": "Thank you. Your request was received. We will reply on WhatsApp with the suitable method and a quotation.",
+        "notConfigured": "Online requests are not available right now. Please send the details on WhatsApp.",
+        "rateLimited": "Too many requests in a short time. Please wait a few minutes or use WhatsApp.",
+        "failed": "Your request could not be sent. Please check the fields or send the details on WhatsApp."
+      },
+      "errors": {
+        "summary": "Please check the highlighted fields.",
+        "required": "This field is required.",
+        "phone": "Please enter a valid number with country code.",
+        "email": "Please enter a valid email address.",
+        "date": "Please choose today or a later date.",
+        "year": "Four digits, for example 2021.",
+        "consent": "Please accept so we can reply to your request."
+      }
+    }
   }
 }

@@ -134,6 +134,7 @@ export const pageImages: Record<string, PageImage> = {
   // Heavy transport: owner-supplied web photos, re-cropped, renamed and metadata-stripped (docs/heavy-transport/IMAGE_PLAN.md).
   "services/recovery-heavy-transport/satha-car-recovery": { ...img("heavy-transport/satha-recovery-truck-tilting-deck", 1400, 654, "Flatbed satha recovery truck with a ramped orange deck parked in a vehicle yard", "سطحة نقل سيارات بصندوق برتقالي منحدر متوقفة في ساحة مركبات", "45% 60%", "owner-held photo, re-cropped and re-exported"), caption: { en: "Example of a satha. The truck for your job is confirmed in the quotation.", ar: "مثال لسطحة. تتأكد الشاحنة المناسبة لطلبك في عرض السعر." } },
   "services/recovery-heavy-transport/satha-car-recovery/hydraulic-satha": img("heavy-transport/hydraulic-satha-sports-car-loaded", 572, 317, "Orange sports car secured on a sliding-bed satha recovery truck", "سيارة رياضية برتقالية مثبتة على سطحة هيدروليك منزلقة", "50% 60%", "low resolution, owner-supplied web photo"),
+  "services/recovery-heavy-transport/luxury-car-recovery": img("heavy-transport/hydraulic-satha-sports-car-loaded", 572, 317, "Low orange sports car strapped on the sliding deck of a hydraulic recovery truck", "سيارة رياضية منخفضة برتقالية مثبتة على صندوق سطحة هيدروليك منزلق", "50% 60%", "low resolution, owner-supplied web photo; shown framed, not full-bleed"),
   // Heavy transport photos: owner-supplied, re-cropped, renamed, metadata stripped; equipment-maker logos blurred.
   // They show the type of job, never a RideSaudi or partner truck. Pages without a suitable photo have none.
   "services/recovery-heavy-transport": img("heavy-transport/lowbed-truck-hauling-mobile-crane", 1419, 798, "Lowbed truck hauling a rough-terrain mobile crane on an open road", "شاحنة لوبد تنقل رافعة متحركة على طريق مفتوح", "60% 55%", "owner-supplied web photo"),
@@ -197,6 +198,8 @@ export const pageImages: Record<string, PageImage> = {
   "services/intercity-transfers/makkah-to-abha": images.abha,
   "services/intercity-transfers/riyadh-to-al-baha": images.alBaha,
   "services/intercity-transfers/jeddah-to-buraydah": images.buraydah,
+  "services/intercity-transfers/jeddah-to-rabigh": images.kaec,
+  "services/intercity-transfers/riyadh-to-sakaka": images.uaeHighway,
   "services/intercity-transfers/riyadh-to-muscat": images.uaeHighway,
   "services/intercity-transfers/muscat-to-makkah": images.makkah,
   "services/intercity-transfers/amman-to-makkah": images.madinah,
