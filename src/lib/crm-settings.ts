@@ -11,15 +11,20 @@ const emailList = z.string().trim().max(500).refine(
   "Use valid email addresses separated by commas",
 );
 
+/** Trustpilot sends a review invitation for every email this address is copied on, so it may only go on the after-trip receipt. */
+const TRUSTPILOT_RE = /^[^\s@<>"',;]+@invite\.trustpilot\.com$/i;
+
 export const crmSettingsInput = z.object({
-  /** Link button in the thank-you email (e.g. the Trust Wallet link). Empty = no button. */
+  /** Link button in the thank-you email (e.g. an offer page). Empty = no button. */
   thankYouLinkUrl: httpsUrl,
   thankYouLinkLabel: z.string().trim().max(60),
   thankYouNote: z.string().trim().max(600),
   /** Public review link. Empty = the thank-you email asks for a reply instead. */
   reviewUrl: httpsUrl,
   /** Blind copy of every customer email (quotation, receipt, thank-you). Empty = the ADMIN_NOTIFY_EMAIL address. */
-  bccEmails: emailList,
+  bccEmails: emailList.refine((v) => !/@invite\.trustpilot\.com/i.test(v), "Put the Trustpilot address in the Trustpilot box, or customers get a review request with their quotation"),
+  /** Trustpilot Automatic Feedback Service address, blind-copied on the first receipt email of a booking. Empty = no invitations. */
+  trustpilotInvite: z.string().trim().max(200).refine((v) => v === "" || TRUSTPILOT_RE.test(v), "Use the address ending in @invite.trustpilot.com"),
   defaultValidDays: z.coerce.number().int().min(1).max(30),
   defaultPayment: z.enum(PAYMENT_KEYS),
   /** Ride reminders to the team: on/off, who gets them (empty = ADMIN_NOTIFY_EMAIL) and how many hours before the last one goes. */
@@ -37,6 +42,7 @@ export const DEFAULT_SETTINGS: CrmSettings = {
   thankYouNote: "",
   reviewUrl: "",
   bccEmails: "",
+  trustpilotInvite: "",
   defaultValidDays: 2,
   defaultPayment: "cash",
   remindersOn: true,

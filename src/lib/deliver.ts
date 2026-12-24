@@ -1,6 +1,8 @@
 import { extrasSummary, HIDDEN_ATTRIBUTION_KEYS, type EnquiryInput } from "./enquiry";
 import { checkLead, gradeLead, leadCheckLine, type LeadCheck, type LeadGradeResult } from "./lead-quality";
 import { smtpTransport } from "@/server/email/send";
+import { prettyDate, prettyTime, waLink } from "./messages";
+import { BRAND, details, esc, layout, linkButton } from "@/server/email/templates";
 import { SITE_URL } from "./site";
 
 type Lead = Omit<EnquiryInput, "website" | "startedAt"> & { receivedAt: string };
@@ -51,7 +53,12 @@ export function logUndelivered(lead: Lead | Record<string, unknown>) {
   console.error("[enquiry] UNDELIVERED LEAD", JSON.stringify(lead));
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+/** Form keys as staff read them; an unknown key is only tidied up. */
+const SERVICE_NAMES: Record<string, string> = {
+  airport: "Airport transfer", intercity: "City to city", crossborder: "Cross-border", chauffeur: "Car with driver", hourly: "Car with driver, by the hour",
+  umrah: "Umrah / Ziyarah", corporate: "Corporate", event: "Event", luxury_car_recovery: "Luxury car recovery",
+};
+const serviceName = (k: string) => SERVICE_NAMES[k] ?? k.replace(/^heavy_/, "Heavy transport: ").replace(/_/g, " ");
 
 /** Known after the database write: the reference, and whether this customer has enquired before. */
 export type AlertMeta = {
@@ -107,21 +114,34 @@ export function alertContent(lead: Lead, label?: LeadLabel, meta: AlertMeta = {}
       ["Came from", Object.entries(lead.attribution ?? {}).filter(([k]) => !HIDDEN_ATTRIBUTION_KEYS.includes(k)).map(([k, v]) => `${k}=${v}`).join(", ")],
     ]],
   ];
-  const wa = lead.phone.replace(/\D/g, "").replace(/^00/, "");
   const banner = meta.returning ? "RETURNING CUSTOMER" : "NEW INQUIRY";
-  const html = `<!doctype html><html><body style="margin:0;background:#EAF6FF;font-family:Segoe UI,Arial,sans-serif;color:#0B1F3A">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fff;border-radius:8px;overflow:hidden">
-<tr><td style="background:#0B1F3A;color:#fff;padding:18px 22px"><div style="font-size:12px;letter-spacing:.08em;color:#38BDF8;font-weight:700">${banner}${check.complete ? "" : " · INCOMPLETE DETAILS"}${label?.tag ? ` · ${esc(label.tag)}` : ""}${grade ? ` · GRADE ${grade.grade}` : ""}</div>
-<div style="font-size:20px;font-weight:700;margin-top:4px">${esc(lead.pickup)} &rarr; ${esc(lead.dropoff)}</div>
-<div style="font-size:14px;color:#cbd5e1;margin-top:4px">${esc(ref)} · ${esc(lead.date)} ${esc(lead.time)}</div></td></tr>
-<tr><td style="padding:8px 22px 4px">${sections.map(([title, rows]) => {
-    const r = rows.filter(([, v]) => v);
-    return r.length ? `<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#4a5b70;margin:18px 0 6px">${title}</h3><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${r.map(([k, v]) => `<tr><td style="padding:6px 10px 6px 0;color:#4a5b70;width:38%;vertical-align:top;border-bottom:1px solid #eef2f7">${esc(k)}</td><td style="padding:6px 0;font-weight:600;border-bottom:1px solid #eef2f7">${esc(v).replace(/\n/g, "<br>")}</td></tr>`).join("")}</table>` : "";
-  }).join("")}</td></tr>
-<tr><td style="padding:18px 22px 22px">${wa.length >= 8 ? `<a href="https://wa.me/${wa}" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:700;margin-right:8px">WhatsApp customer</a>` : ""}${meta.reference ? `<a href="${esc(SITE_URL)}/admin/inquiries/${meta.inquiryId ? `${meta.inquiryId}/` : `?q=${encodeURIComponent(meta.reference)}`}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:700">Open in CRM &amp; quote</a>` : ""}
-<p style="font-size:12px;color:#64748b;margin:16px 0 0">Reply to this email to answer the customer directly${lead.email ? "" : " (no email given: use WhatsApp)"}.</p></td></tr>
-</table></td></tr></table></body></html>`;
+  const ar = lead.locale === "ar";
+  const when = `${/^\d{4}-/.test(lead.date) ? prettyDate(lead.date) : lead.date || "Date not given"}${lead.time && lead.time !== "TBC" ? `, ${prettyTime(lead.time)}` : ""}`;
+  const hello = ar
+    ? `مرحبًا ${lead.name}، معكم RideSaudi بخصوص طلبكم${meta.reference ? ` ${meta.reference}` : ""}: ${lead.pickup} إلى ${lead.dropoff}.`
+    : `Hello ${lead.name}, this is RideSaudi about your request${meta.reference ? ` ${meta.reference}` : ""}: ${lead.pickup} to ${lead.dropoff}.`;
+  const wa = waLink(lead.phone, hello);
+  const crm = meta.reference ? `${SITE_URL}/admin/inquiries/${meta.inquiryId ? `${meta.inquiryId}/` : `?q=${encodeURIComponent(meta.reference)}`}` : null;
+  const chip = (t: string, bg: string, fg: string) => `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:12px;background:${bg};color:${fg};font-size:12px;font-weight:700">${esc(t)}</span>`;
+  const ask = (label ? label.line : leadCheckLine(meta.check ?? checkLead(lead)).replace("Lead check: ", "")).replace(/^(in)?complete( details)?\.\s*/i, "");
+  const chips = [
+    chip(banner, BRAND.navy, "#ffffff"),
+    label?.tag ? chip(label.tag, "#B91C1C", "#ffffff") : "",
+    grade ? chip(`GRADE ${grade.grade}`, grade.grade === "A" || grade.grade === "B" ? "#DCFCE7" : "#FEE2E2", grade.grade === "A" || grade.grade === "B" ? "#166534" : "#991B1B") : "",
+    check.complete ? "" : chip("INCOMPLETE DETAILS", "#FEF3C7", "#78350F"),
+  ].join("");
+  const buttons = [crm ? [crm, "Open in CRM & send price", BRAND.blue] : null, wa ? [wa, "WhatsApp customer", BRAND.green] : null].filter((b): b is string[] => !!b);
+  const shown = sections.map(([title, rows]) => [title, rows.map(([k, v]): [string, string] => [k, k === "Service" ? serviceName(v) : v ?? ""]).filter(([, v]) => v)] as const).filter(([, rows]) => rows.length);
+  const html = layout({
+    internal: true, title: `${banner} ${ref}`, preheader: `${when} · ${lead.name} · ${lead.phone}`,
+    bodyHtml: `<div>${chips}</div>
+<h2 style="margin:8px 0 4px;font-size:21px;line-height:1.4;color:${BRAND.navy}"><span dir="auto">${esc(lead.pickup)}</span> <span style="color:${BRAND.sky}">&rarr;</span> <span dir="auto">${esc(lead.dropoff)}</span></h2>
+<p style="margin:0 0 4px;color:${BRAND.muted}">${esc(when)} &nbsp;·&nbsp; ${esc(ref)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>${buttons.map(([href, text, color]) => `<td style="padding:0 10px 0 0">${linkButton(href, text, color)}</td>`).join("")}</tr></table>
+${ask ? `<p style="margin:0 0 16px;padding:10px 14px;background:#FEF3C7;border-radius:6px;color:#78350F"><b>Before you quote:</b> ${esc(ask)}</p>` : ""}
+${shown.map(([title, rows]) => `<h3 style="margin:18px 0 0;font-size:15px;color:${BRAND.navy}">${esc(title)}</h3>${details(rows)}`).join("")}
+<p style="margin:0;font-size:13px;color:${BRAND.muted}">${lead.email ? "Reply to this email to answer the customer directly." : "No email given: answer on WhatsApp."}</p>`,
+  });
   const text = [`${banner}: ${lead.pickup} to ${lead.dropoff} (${ref})`, ""].concat(
     sections.flatMap(([title, rows]) => { const r = rows.filter(([, v]) => v); return r.length ? [`-- ${title} --`, ...r.map(([k, v]) => `${k}: ${v}`), ""] : []; }),
   ).join("\n");

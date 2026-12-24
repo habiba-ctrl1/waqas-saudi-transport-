@@ -15,14 +15,17 @@ export function SettingsForm({ s, canEdit }: { s: CrmSettings; canEdit: boolean 
       <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: 0, display: "contents" }}>
         <section className="card rise">
           <h2>Review link and thank-you email</h2>
-          <p className="muted">After a trip is completed the customer gets a thank-you email. Add your link here (for example your Trust Wallet link) and it appears as a button. Leave it empty for no button.</p>
+          <p className="muted">After a trip is completed the customer gets a thank-you email. Add a link here and it appears as a button. Leave it empty for no button.</p>
           <div className="stack" style={{ marginTop: 0 }}>
             <div className="grid2" style={{ gap: 10 }}>
-              <label>Link (https://…)<input name="thankYouLinkUrl" defaultValue={s.thankYouLinkUrl} placeholder="https://link.trustwallet.com/…" aria-invalid={!!f.thankYouLinkUrl} />{err("thankYouLinkUrl")}</label>
-              <label>Button text<input name="thankYouLinkLabel" defaultValue={s.thankYouLinkLabel} maxLength={60} placeholder="Trust Wallet" /></label>
+              <label>Link (https://…)<input name="thankYouLinkUrl" defaultValue={s.thankYouLinkUrl} placeholder="https://…" aria-invalid={!!f.thankYouLinkUrl} />{err("thankYouLinkUrl")}</label>
+              <label>Button text<input name="thankYouLinkLabel" defaultValue={s.thankYouLinkLabel} maxLength={60} placeholder="Our link" /></label>
             </div>
             <label>Extra sentence in the thank-you email (optional)<textarea name="thankYouNote" rows={2} defaultValue={s.thankYouNote} maxLength={600} /></label>
             <label>Review link (Trustpilot). It goes out with every receipt as a &quot;Write a review&quot; button<input name="reviewUrl" defaultValue={s.reviewUrl} placeholder="https://www.trustpilot.com/evaluate/…" aria-invalid={!!f.reviewUrl} />{err("reviewUrl")}</label>
+            <label>Trustpilot invitation address<input name="trustpilotInvite" defaultValue={s.trustpilotInvite} placeholder="…@invite.trustpilot.com" aria-invalid={!!f.trustpilotInvite} />{err("trustpilotInvite")}
+              <span className="hint">Copied (BCC) on the first receipt email of each booking, so Trustpilot invites that customer to review. Never on quotations.</span>
+            </label>
           </div>
         </section>
         <section className="card rise" style={{ "--i": 1 } as React.CSSProperties}>

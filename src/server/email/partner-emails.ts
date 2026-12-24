@@ -6,7 +6,7 @@ import {
 import { SITE_URL } from "@/lib/site";
 import { allow } from "../services/ratelimit";
 import { emailConfig, sendEmail, smtpTransport, type SendOutcome } from "./send";
-import { esc, layout, row } from "./templates";
+import { details, esc, layout } from "./templates";
 
 const L = <T extends string>(map: Record<T, { en: string }>, v: string) => (map as Record<string, { en: string }>)[v]?.en ?? v;
 
@@ -35,9 +35,9 @@ export async function sendPartnerAlert(d: PartnerInput, meta: { reference: strin
   const admin = `${SITE_URL}/admin/partners/${meta.id}/`;
   const text = `${lines.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nPhotos and documents (if any) upload right after submission. Nothing is verified yet.\nOpen in the CRM: ${admin}`;
   const html = layout({
-    title: subject,
+    internal: true, title: subject,
     bodyHtml: `<p style="margin:0 0 12px"><b>New transport partner application.</b> Nothing is verified yet: check the vehicle, documents and rates before offering any job.</p>
-<table role="presentation" cellpadding="0" cellspacing="0">${lines.map(([k, v]) => row(k, v)).join("")}</table>
+${details(lines)}
 <p style="margin:16px 0 0"><a href="${esc(admin)}" style="color:#0369a1">Open the application in the CRM</a> · <a href="https://wa.me/${esc(meta.whatsapp.replace(/\D/g, ""))}" style="color:#0369a1">WhatsApp the applicant</a></p>`,
   });
 
