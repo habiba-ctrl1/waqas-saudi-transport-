@@ -97,6 +97,8 @@ ${details(rows)}
 export type QuoteEmailData = {
   quoteRef: string; inquiryRef: string; name: string; pickup: string; dropoff: string; date: string; time: string;
   vehicle: string; price: string; validUntil: string; locale?: string | null; whatsapp: string;
+  /** Booking confirmation only; already in the customer's language. Empty ones are left out. */
+  passengers?: string; bags?: string; payment?: string; returnTrip?: string;
 };
 
 /** Quotation email; the PDF is attached. The price is the one staff entered, nothing else is promised. */
@@ -137,25 +139,33 @@ ${linkButton(chat(`Hello, I would like to confirm quotation ${d.quoteRef}: ${d.p
  */
 export function bookingConfirmationEmail(d: QuoteEmailData): Rendered {
   if (d.locale === "ar") {
-    const rows: [string, string][] = [["رقم الحجز", d.quoteRef], ["من", d.pickup], ["إلى", d.dropoff], ["التاريخ", `${d.date} ${d.time}`.trim()], ["المركبة", d.vehicle], ["السعر", d.price]];
+    const rows: [string, string][] = [["رقم الحجز", d.quoteRef], ["من", d.pickup], ["إلى", d.dropoff], ["التاريخ", `${d.date} ${d.time}`.trim()], ["العودة", d.returnTrip ?? ""], ["المركبة", d.vehicle], ["الركاب", d.passengers ?? ""], ["الحقائب", d.bags ?? ""], ["الدفع", d.payment ?? ""]];
+    const all = [...rows, ["السعر الإجمالي", d.price]].filter(([, v]) => v);
     const html = layout({
-      rtl: true, title: `تأكيد الحجز ${d.quoteRef}`,
+      rtl: true, title: `تأكيد الحجز ${d.quoteRef}`, preheader: `${d.date} ${d.time}، ${d.vehicle}. تأكيد الحجز مرفق بصيغة PDF.`,
       bodyHtml: `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(d.name)}، تم تأكيد حجزك</h2>
+<p style="margin:0">شكرًا لاختيارك RideSaudi. هذه تفاصيل رحلتك، ونرجو مراجعتها.</p>
 ${details(rows)}
+${priceBox("السعر الإجمالي", d.price)}
 <p>تجد تأكيد الحجز بصيغة PDF مرفقًا (باللغة الإنجليزية). سنرسل لك بيانات السائق والمركبة قبل موعد الرحلة.</p>
-<p>لأي تعديل راسلنا على واتساب <span dir="ltr">${esc(d.whatsapp)}</span> مع ذكر الرقم ${esc(d.quoteRef)}.</p>`,
+<p>لأي تعديل راسلنا على واتساب <span dir="ltr">${esc(d.whatsapp)}</span> مع ذكر الرقم ${esc(d.quoteRef)}.</p>
+${linkButton(chat(`مرحبًا، بخصوص حجزي ${d.quoteRef}: `), "راسلنا على واتساب", BRAND.green)}`,
     });
-    const text = [`مرحبًا ${d.name}، تم تأكيد حجزك.`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", "تأكيد الحجز مرفق بصيغة PDF.", `لأي تعديل واتساب ${d.whatsapp} مع ذكر ${d.quoteRef}.`].join("\n");
+    const text = [`مرحبًا ${d.name}، تم تأكيد حجزك.`, "", ...all.map(([k, v]) => `${k}: ${v}`), "", "تأكيد الحجز مرفق بصيغة PDF.", `لأي تعديل واتساب ${d.whatsapp} مع ذكر ${d.quoteRef}.`].join("\n");
     return { subject: `تأكيد الحجز ${d.quoteRef} - ${d.pickup} إلى ${d.dropoff} - RideSaudi`, html, text };
   }
-  const rows: [string, string][] = [["Booking", d.quoteRef], ["From", d.pickup], ["To", d.dropoff], ["Date", `${d.date} ${d.time}`.trim()], ["Vehicle", d.vehicle], ["Price", d.price]];
+  const rows: [string, string][] = [["Booking", d.quoteRef], ["From", d.pickup], ["To", d.dropoff], ["Date", `${d.date} ${d.time}`.trim()], ["Return", d.returnTrip ?? ""], ["Vehicle", d.vehicle], ["Passengers", d.passengers ?? ""], ["Luggage", d.bags ?? ""], ["Payment", d.payment ?? ""]];
+  const all = [...rows, ["Total price", d.price]].filter(([, v]) => v);
   const html = layout({
-    title: `Booking confirmation ${d.quoteRef}`,
+    title: `Booking confirmation ${d.quoteRef}`, preheader: `${d.date}, ${d.time}, ${d.vehicle}. Your PDF confirmation is attached.`,
     bodyHtml: `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(d.name)}, your booking is confirmed</h2>
+<p style="margin:0">Thank you for choosing RideSaudi. Here are your trip details. Please check that everything is correct.</p>
 ${details(rows)}
+${priceBox("Total price", d.price)}
 <p>Your booking confirmation is attached as a PDF. We will send you the driver and vehicle details before your trip.</p>
-<p>To change anything, message us on WhatsApp ${esc(d.whatsapp)} and quote <b>${esc(d.quoteRef)}</b>.</p>`,
+<p>To change anything, message us on WhatsApp ${esc(d.whatsapp)} and quote <b>${esc(d.quoteRef)}</b>.</p>
+${linkButton(chat(`Hello, about my booking ${d.quoteRef}: `), "Message us on WhatsApp", BRAND.green)}`,
   });
-  const text = [`Hello ${d.name}, your booking is confirmed.`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", "Your booking confirmation is attached as a PDF.", `To change anything, WhatsApp ${d.whatsapp} quoting ${d.quoteRef}.`].join("\n");
+  const text = [`Hello ${d.name}, your booking is confirmed.`, "", ...all.map(([k, v]) => `${k}: ${v}`), "", "Your booking confirmation is attached as a PDF.", `To change anything, WhatsApp ${d.whatsapp} quoting ${d.quoteRef}.`].join("\n");
   return { subject: `Booking confirmed ${d.quoteRef} – ${d.pickup} to ${d.dropoff} – RideSaudi`, html, text };
 }
