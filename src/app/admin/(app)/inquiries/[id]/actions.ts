@@ -43,6 +43,11 @@ export async function changeStatus(_: ActionState, form: FormData): Promise<Acti
   const id = uuid.safeParse(form.get("id"));
   const status = z.enum(INQUIRY_STATUSES).safeParse(form.get("status"));
   if (!id.success || !status.success) return fail("Choose a valid status.");
+  // "Completed" set here would skip the payment, so no receipt and no review link would ever go out (same rule as the board).
+  if (status.data === "completed") {
+    const d = await getInquiry(id.data);
+    if (d && !d.receipts.some((r) => !r.voidedAt)) return fail('Use "Mark completed & send receipt" in Payment & receipt: it completes the trip and emails the receipt with your review link.');
+  }
   try {
     await setInquiryStatus(id.data, status.data, me);
   } catch {
@@ -113,6 +118,19 @@ export async function saveQuotation(_: ActionState, form: FormData): Promise<Act
   }
 }
 
+/** An email typed next to a send button for a customer who had none. Returns an error sentence, or null when all is fine. */
+async function saveTypedEmail(c: { id: string; email: string | null }, inquiryId: string, form: FormData, me: Parameters<typeof setCustomerEmail>[3]): Promise<string | null> {
+  if (c.email || !text(form, "email")) return null;
+  const typed = z.string().trim().email().max(200).safeParse(form.get("email"));
+  if (!typed.success) return "Enter a valid email address.";
+  try {
+    await setCustomerEmail(c.id, inquiryId, typed.data, me);
+    return null;
+  } catch {
+    return "Another customer already uses that email. Check it, or correct the booking details.";
+  }
+}
+
 export async function emailQuotation(_: ActionState, form: FormData): Promise<ActionState> {
   const me = await requireAdmin();
   const qid = uuid.safeParse(form.get("quotationId"));
@@ -120,16 +138,9 @@ export async function emailQuotation(_: ActionState, form: FormData): Promise<Ac
   if (!qid.success || !attempt.success) return fail("Unknown quotation.");
   let b = await getQuotation(qid.data);
   if (!b) return fail("Unknown quotation.");
-  if (!b.customer.email && form.get("email")) {
-    const typed = z.string().trim().email().max(200).safeParse(form.get("email"));
-    if (!typed.success) return fail("Enter a valid email address.");
-    try {
-      await setCustomerEmail(b.customer.id, b.inquiry.id, typed.data, me);
-    } catch {
-      return fail("Another customer already uses that email. Check it, or correct the booking details.");
-    }
-    b = (await getQuotation(qid.data))!;
-  }
+  const emailError = await saveTypedEmail(b.customer, b.inquiry.id, form, me);
+  if (emailError) return fail(emailError);
+  if (!b.customer.email) b = (await getQuotation(qid.data))!;
   if (!b.customer.email) return fail("Type the customer's email first, or send the PDF on WhatsApp.");
   if (b.quote.status === "cancelled") return fail("This quotation is cancelled.");
   const r = await sendQuotationEmail(b, { attemptKey: attempt.data });
@@ -270,6 +281,11 @@ export async function completeBooking(_: ActionState, form: FormData): Promise<A
   const cost = driverCostInput.safeParse(form.get("driverCost") ?? "");
   if (!cost.success) return fail("Please fix the highlighted fields.", { driverCost: cost.error.issues[0].message });
   const qid = uuid.safeParse(form.get("quotationId"));
+  // The email comes first: a wrong one must stop here, before a payment is recorded.
+  const cur = await getInquiry(id.data);
+  if (!cur) return fail("Unknown booking.");
+  const emailError = await saveTypedEmail(cur.customer, id.data, form, me);
+  if (emailError) return fail(emailError, { email: emailError });
   let receiptId: string, ref: string;
   try {
     if (cost.data) await setDriverCost(id.data, cost.data, me);
@@ -297,17 +313,20 @@ export async function completeBooking(_: ActionState, form: FormData): Promise<A
   }
   revalidatePath(path(id.data));
   const summary = `Trip completed. Receipt ${ref} created. ${parts.join(" ")}`.trim();
-  return parts.some((x) => /FAILED|not sent/.test(x)) ? fail(`${summary} Use "Email again" on the receipt.`) : done(summary);
+  return parts.some((x) => /FAILED|not sent/.test(x)) ? fail(`${summary} Use "Send receipt & review link to email" on the receipt.`) : done(summary);
 }
 
 export async function resendReceipt(_: ActionState, form: FormData): Promise<ActionState> {
   const me = await requireAdmin();
   const rid = uuid.safeParse(form.get("receiptId"));
   if (!rid.success) return fail("Unknown receipt.");
-  const b = await getReceipt(rid.data);
+  let b = await getReceipt(rid.data);
   if (!b) return fail("Unknown receipt.");
   if (b.receipt.voidedAt) return fail("This receipt is void.");
-  if (!b.customer.email) return fail("No customer email. Download the PDF and send it on WhatsApp.");
+  const emailError = await saveTypedEmail(b.customer, b.inquiry.id, form, me);
+  if (emailError) return fail(emailError);
+  if (!b.customer.email) b = (await getReceipt(rid.data))!;
+  if (!b.customer.email) return fail("Type the customer's email first, or download the PDF and send it on WhatsApp.");
   const r = await sendReceiptEmail(b, { attemptKey: String(Date.now()) });
   if (r.status === "accepted") await markReceiptSent(b.receipt.id, b.customer.email, me);
   revalidatePath(path(b.inquiry.id));

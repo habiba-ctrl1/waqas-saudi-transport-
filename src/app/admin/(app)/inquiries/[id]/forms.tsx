@@ -241,6 +241,8 @@ export function DriverForm({ id, d, drivers, matches, canEmail }: { id: string; 
 
 export function CompleteForm({ id, quotationId, amount, method, driverCost, today, canEmail, autoSend, reviewLink, thanksExtra }: { id: string; quotationId: string; amount: string; method: string; driverCost: string; today: string; canEmail: boolean; autoSend: boolean; reviewLink: boolean; thanksExtra: boolean }) {
   const [s, act, pending] = useActionState(completeBooking, {});
+  const [typed, setTyped] = useState("");
+  const willEmail = canEmail || !!typed.trim();
   const f = s.fields ?? {};
   return (
     <form action={act} className="stack" style={{ marginTop: 0 }} onSubmit={(e) => { if (!confirm("Record this payment, issue the PAID receipt and mark the trip completed? Ticked emails go to the customer now.")) e.preventDefault(); }}>
@@ -255,25 +257,31 @@ export function CompleteForm({ id, quotationId, amount, method, driverCost, toda
         <label>Driver price (SAR), optional, only for you<input name="driverCost" inputMode="decimal" defaultValue={driverCost} placeholder="2800" aria-invalid={!!f.driverCost} /><Err f={f} k="driverCost" /></label>
         <label>Receipt note, optional, shown on the receipt<input name="note" maxLength={500} /></label>
       </div>
-      <label className="check"><input type="checkbox" name="sendReceipt" value="1" defaultChecked={canEmail && autoSend} disabled={!canEmail} />Email the PAID receipt PDF to the customer{reviewLink ? ", with your review link" : ""}</label>
-      <label className="check"><input type="checkbox" name="sendThanks" value="1" defaultChecked={canEmail && autoSend && thanksExtra} disabled={!canEmail} />Also send the separate thank-you email</label>
+      {!canEmail && <label>Customer&apos;s email: the receipt{reviewLink ? " and review link go" : " goes"} here<input name="email" type="email" maxLength={200} placeholder="name@example.com" value={typed} onChange={(e) => setTyped(e.target.value)} aria-invalid={!!f.email} /></label>}
+      <label className="check"><input type="checkbox" name="sendReceipt" value="1" defaultChecked={autoSend} />Email the PAID receipt PDF to the customer{reviewLink ? ", with your review link" : ""}</label>
+      <label className="check"><input type="checkbox" name="sendThanks" value="1" defaultChecked={autoSend && thanksExtra} />Also send the separate thank-you email</label>
       {!reviewLink && <p className="hint">No review link yet. Add your Trustpilot link in Settings and it goes out with every receipt.</p>}
-      {!canEmail && <p className="hint">This customer has no email. The receipt is still created; download the PDF and send it on WhatsApp.</p>}
-      <div className="actions" style={{ marginTop: 0 }}><button className="btn wa" disabled={pending}><Icon.check />{pending ? "Completing…" : canEmail ? "Mark completed & send receipt to customer" : "Mark completed & create receipt"}</button></div>
+      {!willEmail && <p className="err">This customer has no email, so no receipt{reviewLink ? " or review link" : ""} will be sent. Type the email above, or download the PDF afterwards and send it on WhatsApp.</p>}
+      <div className="actions" style={{ marginTop: 0 }}><button className="btn wa" disabled={pending}><Icon.check />{pending ? "Completing…" : willEmail ? "Mark completed & send receipt to customer" : "Mark completed & create receipt"}</button></div>
       <Msg s={s} />
     </form>
   );
 }
 
-export function ReceiptActions({ receiptId, email, voided, canVoid }: { receiptId: string; email: string | null; voided: boolean; canVoid: boolean }) {
+export function ReceiptActions({ receiptId, email, sent, reviewLink, voided, canVoid }: { receiptId: string; email: string | null; sent: boolean; reviewLink: boolean; voided: boolean; canVoid: boolean }) {
   const [s, act, pending] = useActionState(resendReceipt, {});
   const [v, vact, vpending] = useActionState(voidReceiptAction, {});
   if (voided) return null;
+  const what = reviewLink ? "receipt & review link" : "receipt";
   return (
     <div className="actions" style={{ marginTop: 6 }}>
       <a className="btn soft sm" href={`/api/admin/receipts/${receiptId}/pdf/`} target="_blank" rel="noopener">View PDF</a>
       <a className="btn soft sm" href={`/api/admin/receipts/${receiptId}/pdf/?download=1`}><Icon.download />Download</a>
-      {email && <form action={act}><input type="hidden" name="receiptId" value={receiptId} /><button className="btn soft sm" disabled={pending}><Icon.mail />{pending ? "Sending…" : "Email again"}</button></form>}
+      <form action={act} className="inline" onSubmit={(e) => { const to = email ?? String(new FormData(e.currentTarget).get("email") ?? ""); if (!confirm(`${sent ? "Send again" : "Send"} this ${what} to ${to}?`)) e.preventDefault(); }}>
+        {!email && <input name="email" type="email" required maxLength={200} placeholder="Customer's email" aria-label="Customer's email" style={{ minWidth: 190, flex: 1 }} />}
+        <input type="hidden" name="receiptId" value={receiptId} />
+        <button className={sent ? "btn soft sm" : "btn"} disabled={pending}><Icon.mail />{pending ? "Sending…" : `${sent ? "Send again:" : "Send"} ${what} to email`}</button>
+      </form>
       {canVoid && <form action={vact} onSubmit={(e) => { if (!confirm("Void this receipt? It will no longer count as revenue.")) e.preventDefault(); }}><input type="hidden" name="receiptId" value={receiptId} /><button className="btn soft sm" disabled={vpending}>Void</button></form>}
       <Msg s={s} /><Msg s={v} />
     </div>

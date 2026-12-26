@@ -217,10 +217,10 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
                   <span className="amt">{money(r.amount, r.currency)}</span>
                 </div>
                 <p className="muted">{r.method.replace("_", " ")} · {ksa(r.paidAt)}{r.sentAt ? ` · emailed ${ksa(r.sentAt)} to ${r.sentTo}` : " · not emailed yet"}</p>
-                <ReceiptActions receiptId={r.id} email={c.email} voided={!!r.voidedAt} canVoid={me.role !== "staff"} />
+                <ReceiptActions receiptId={r.id} email={c.email} sent={!!r.sentAt} reviewLink={reviewLink} voided={!!r.voidedAt} canVoid={me.role !== "staff"} />
               </div>
             ))}
-            {completed ? (
+            {completed && paidTotal > 0 ? (
               <div className="callout good">
                 <b>Trip completed{i.completedAt ? ` ${ksa(i.completedAt)}` : ""}.</b> {d.activities.some((a) => a.type === "thank_you") ? "Thank-you email already sent." : "Thank-you email not sent yet."}
                 <div className="actions"><ThanksButton id={i.id} email={c.email} /></div>
