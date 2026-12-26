@@ -1,7 +1,6 @@
 import "server-only";
-import { CONTACT } from "@/config/contact";
 import { money, paymentLabel } from "@/lib/quotation";
-import { prettyDate, prettyTime } from "@/lib/messages";
+import { emailTime, prettyDate, prettyTime } from "@/lib/messages";
 import { renderQuotationPdf, quotationFilename } from "../pdf/quotation";
 import type { QuotationBundle } from "../services/crm";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
@@ -37,9 +36,9 @@ export async function sendQuotationEmail(b: QuotationBundle, opts: { attemptKey:
   const confirmed = b.quote.status === "accepted";
   const m = (confirmed ? bookingConfirmationEmail : quotationEmail)({
     quoteRef: b.quote.reference, inquiryRef: b.inquiry.reference, name: b.customer.name,
-    pickup: b.inquiry.pickup, dropoff: b.inquiry.dropoff, date: b.inquiry.locale === "ar" ? b.inquiry.pickupDate : prettyDate(b.inquiry.pickupDate), time: b.inquiry.locale === "ar" ? b.inquiry.pickupTime : prettyTime(b.inquiry.pickupTime),
+    pickup: b.inquiry.pickup, dropoff: b.inquiry.dropoff, date: b.inquiry.locale === "ar" ? b.inquiry.pickupDate : prettyDate(b.inquiry.pickupDate), time: emailTime(b.inquiry.pickupTime, b.inquiry.locale === "ar"),
     vehicle: b.quote.vehicle, price: money(b.quote.amount, b.quote.currency), validUntil: b.quote.validUntil,
-    locale: b.inquiry.locale, whatsapp: `+${CONTACT.whatsapp}`, ...tripExtras(b.inquiry, b.quote.paymentMethod),
+    locale: b.inquiry.locale, ...tripExtras(b.inquiry, b.quote.paymentMethod),
   });
   return sendEmail({
     template: confirmed ? "booking_confirmation" : "quotation", to, bcc: await copyRecipients(to), subject: m.subject, html: m.html, text: m.text,

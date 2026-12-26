@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/session";
 import { createManualBooking, findOpenBooking, updateBooking } from "@/server/services/bookings";
+import { crmPickupTime } from "@/lib/quotation";
 import { addNote, getInquiry } from "@/server/services/crm";
 
 export type NewBookingState = { error?: string; fields?: Record<string, string>; duplicate?: { id: string; reference: string; canUpdate?: boolean } };
@@ -18,7 +19,7 @@ const schema = z.object({
   pickup: z.string().trim().min(2, "Enter the pickup").max(200),
   dropoff: z.string().trim().min(2, "Enter the destination").max(200),
   pickupDate: ymd,
-  pickupTime: hm,
+  pickupTime: crmPickupTime,
   tripType: z.enum(["one_way", "round_trip"]),
   returnDate: ymd.or(z.literal("")),
   returnTime: hm.or(z.literal("")),

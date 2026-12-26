@@ -33,6 +33,9 @@ export const prettyTime = (hm?: string | null) => {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hm ?? "");
   return m ? `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? "AM" : "PM"}` : "To be confirmed";
 };
+/** Time beside the date in customer emails; a booking without an agreed time says so in the customer's language. */
+export const emailTime = (hm: string | null | undefined, ar: boolean) =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(hm ?? "") ? (ar ? hm! : prettyTime(hm)) : ar ? "(وقت الانطلاق يُحدد لاحقًا)" : "(pickup time to be confirmed)";
 /** Customers know their booking by the number on the quotation (RS-BK-0001); the enquiry number is the fallback. */
 export const bookingRef = (quoteRef: string | null | undefined, inquiryRef: string) => quoteRef?.replace(/-R\d+$/, "") || inquiryRef;
 const bags = (b: MsgBooking) => {

@@ -10,7 +10,7 @@ import type { ReceiptBundle } from "../services/bookings";
 import { getSettings } from "../services/settings";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
 import { bookingRef, leadMessage, type MsgBooking } from "@/lib/messages";
-import { BRAND, details, esc, layout, linkButton as button, type Rendered } from "./templates";
+import { BRAND, details, esc, layout, linkButton as button, priceBox, statusBadge, type Rendered } from "./templates";
 
 /** Staff copy: BCC from the CRM settings, else the ADMIN_NOTIFY_EMAIL address. Never the customer's own address twice. */
 export async function copyRecipients(to: string): Promise<string[]> {
@@ -31,16 +31,24 @@ async function trustpilotCopy(address: string, inquiryId: string): Promise<strin
 
 const firstName = (n: string) => n.trim().split(/\s+/)[0] || n.trim();
 
+/** Receipt payment labels (PAYMENT_METHODS.receipt) in Arabic. */
+const METHOD_AR: Record<string, string> = { Cash: "نقدًا", "Payment link": "رابط دفع", "STC Pay": "STC Pay", "Bank transfer": "تحويل بنكي", Crypto: "عملات رقمية" };
+
 export function receiptEmail(d: { name: string; receiptRef: string; bookingRef: string; pickup: string; dropoff: string; amount: string; method: string; locale?: string | null; reviewUrl?: string | null }): Rendered {
   const ar = d.locale === "ar";
   const rowsEn: [string, string][] = [["Receipt", d.receiptRef], ["Booking", d.bookingRef], ["From", d.pickup], ["To", d.dropoff], ["Amount paid", d.amount], ["Payment", d.method]];
-  const rowsAr: [string, string][] = [["رقم الإيصال", d.receiptRef], ["رقم الحجز", d.bookingRef], ["من", d.pickup], ["إلى", d.dropoff], ["المبلغ المدفوع", d.amount], ["طريقة الدفع", d.method]];
-  const en = `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(d.name)}, here is your receipt</h2>
-${details(rowsEn)}
-<p>Your PAID receipt is attached as a PDF. Thank you for travelling with RideSaudi.</p>${d.reviewUrl ? `<p>How was your ride? A short review helps other travellers.</p>${button(d.reviewUrl, "Write a review")}` : ""}`;
-  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(d.name)}، هذا إيصال الدفع الخاص بك</h2>
-${details(rowsAr)}
-<p>إيصال الدفع (مدفوع) مرفق بصيغة PDF. شكرًا لسفرك مع RideSaudi.</p>${d.reviewUrl ? `<p>كيف كانت رحلتك؟ تقييم قصير يساعد مسافرين آخرين.</p>${button(d.reviewUrl, "اكتب تقييمك")}` : ""}</div>`;
+  const rowsAr: [string, string][] = [["رقم الإيصال", d.receiptRef], ["رقم الحجز", d.bookingRef], ["من", d.pickup], ["إلى", d.dropoff], ["المبلغ المدفوع", d.amount], ["طريقة الدفع", METHOD_AR[d.method] ?? d.method]];
+  const trip = (rows: [string, string][]) => rows.filter(([k]) => k !== "Amount paid" && k !== "المبلغ المدفوع");
+  const en = `${statusBadge("Paid")}<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(d.name)}, here is your receipt</h2>
+<p style="margin:0">Thank you for travelling with RideSaudi. We have received your payment.</p>
+${details(trip(rowsEn))}
+${priceBox("Amount paid", d.amount)}
+<p>Your PAID receipt is attached as a PDF.</p>${d.reviewUrl ? `<p>How was your ride? A short review helps other travellers.</p>${button(d.reviewUrl, "Write a review")}` : ""}`;
+  const arb = `<div dir="rtl" style="text-align:right">${statusBadge("مدفوع")}<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(d.name)}، هذا إيصال الدفع الخاص بك</h2>
+<p style="margin:0">شكرًا لسفرك مع RideSaudi. استلمنا دفعتك.</p>
+${details(trip(rowsAr))}
+${priceBox("المبلغ المدفوع", d.amount)}
+<p>إيصال الدفع (مدفوع) مرفق بصيغة PDF.</p>${d.reviewUrl ? `<p>كيف كانت رحلتك؟ تقييم قصير يساعد مسافرين آخرين.</p>${button(d.reviewUrl, "اكتب تقييمك")}` : ""}</div>`;
   const html = layout({ title: `Receipt ${d.receiptRef}`, bodyHtml: ar ? `${arb}<hr style="border:0;border-top:1px solid #dde3ec;margin:20px 0">${en}` : en });
   const text = [
     ...(ar ? [`مرحبًا ${d.name}، هذا إيصال الدفع الخاص بك.`, ...rowsAr.map(([k, v]) => `${k}: ${v}`), "إيصال الدفع (مدفوع) مرفق بصيغة PDF. شكرًا لسفرك مع RideSaudi.", "", "----------", ""] : []),
@@ -55,13 +63,13 @@ export function thankYouEmail(d: { name: string; bookingRef: string; locale?: st
   const en = `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Thank you, ${n}</h2>
 <p>It was a pleasure to take you on your trip (booking ${esc(d.bookingRef)}). We hope it went well.</p>
 ${d.note ? `<p>${esc(d.note).replace(/\n/g, "<br>")}</p>` : ""}${d.link ? button(d.link.url, d.link.label) : ""}
-${d.reviewUrl ? `<p>If you have a minute, a short review helps other travellers find us: <a href="${esc(d.reviewUrl)}">${esc(d.reviewUrl)}</a></p>` : "<p>If anything was not right, just reply to this email and we will fix it.</p>"}
+${d.reviewUrl ? `<p>If you have a minute, a short review helps other travellers find us.</p>${button(d.reviewUrl, "Write a review")}` : "<p>If anything was not right, just reply to this email and we will fix it.</p>"}
 <p>Need another ride? Message us on WhatsApp <span dir="ltr">${esc(CONTACT.whatsappDisplay)}</span> or visit <a href="${esc(SITE_URL)}">${esc(SITE_URL.replace(/^https?:\/\//, ""))}</a>.</p>
 <p>Kind regards,<br>RideSaudi</p>`;
   const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">شكرًا لك ${n}</h2>
 <p>سعدنا بخدمتك في رحلتك (رقم الحجز ${esc(d.bookingRef)}). نتمنى أنها كانت رحلة ممتازة.</p>
 ${d.note ? `<p>${esc(d.note).replace(/\n/g, "<br>")}</p>` : ""}${d.link ? button(d.link.url, d.link.label) : ""}
-${d.reviewUrl ? `<p>إن كان لديك دقيقة، تقييم قصير يساعد مسافرين آخرين على إيجادنا: <a href="${esc(d.reviewUrl)}">${esc(d.reviewUrl)}</a></p>` : "<p>إن لم يكن شيء على ما يرام، رد على هذه الرسالة وسنصلحه.</p>"}
+${d.reviewUrl ? `<p>إن كان لديك دقيقة، تقييم قصير يساعد مسافرين آخرين على إيجادنا.</p>${button(d.reviewUrl, "اكتب تقييمك")}` : "<p>إن لم يكن شيء على ما يرام، رد على هذه الرسالة وسنصلحه.</p>"}
 <p>تحتاج رحلة أخرى؟ راسلنا على واتساب <span dir="ltr">${esc(CONTACT.whatsappDisplay)}</span>.</p>
 <p>مع تحيات RideSaudi</p></div>`;
   const html = layout({ title: "Thank you from RideSaudi", bodyHtml: ar ? `${arb}<hr style="border:0;border-top:1px solid #dde3ec;margin:20px 0">${en}` : en });

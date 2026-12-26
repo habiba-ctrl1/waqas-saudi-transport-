@@ -12,7 +12,7 @@ import { setDriverCost } from "@/server/services/money";
 import { driverCostInput } from "@/lib/profit";
 import { bookingRef } from "@/lib/messages";
 import type { SendOutcome } from "@/server/email/send";
-import { checkValidity, INQUIRY_STATUSES, PAYMENT_KEYS, quotationInput } from "@/lib/quotation";
+import { checkValidity, crmPickupTime, INQUIRY_STATUSES, PAYMENT_KEYS, quotationInput } from "@/lib/quotation";
 import { marginFor, RATE_CARD_VERSION, suggestForInquiry } from "@/server/pricing/rate-card";
 
 /**
@@ -106,7 +106,7 @@ export async function saveQuotation(_: ActionState, form: FormData): Promise<Act
     if (confirmed) await setQuotationStatus(q.id, "accepted", me);
     revalidatePath(path(id.data));
     if (m?.belowCost) return done(`Quotation ${q.reference} created, but the amount is BELOW the vendor cost (${pricing!.vendorCostSar} SAR). Check before sending.`);
-    return done(`Quotation ${q.reference} created. Check the PDF, then press "Send to customer email".`);
+    return done(`${confirmed ? "Booking confirmation" : "Quotation"} ${q.reference} created. Check the PDF, then press "Send to customer email".`);
   } catch (e) {
     if (e instanceof Error && e.message === "not_editable") return fail("This one was already sent. Create a revised quotation instead.");
     return fail("Could not save the quotation.");
@@ -170,7 +170,7 @@ const editSchema = z.object({
   pickup: z.string().trim().min(2, "Enter the pickup").max(200),
   dropoff: z.string().trim().min(2, "Enter the destination").max(200),
   pickupDate: ymd,
-  pickupTime: hm,
+  pickupTime: crmPickupTime,
   tripType: z.enum(["one_way", "round_trip"]),
   returnDate: ymd.or(z.literal("")),
   returnTime: hm.or(z.literal("")),

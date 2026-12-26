@@ -42,6 +42,9 @@ export const addDays = (ymd: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+/** Pickup time from a CRM form: empty means not agreed yet and is stored as "TBC", like website requests without a time. */
+export const crmPickupTime = z.preprocess((v) => v || "TBC", z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|TBC)$/, "Enter a time like 09:00, or leave it empty"));
+
 /** Validity must be today or later (Saudi date). */
 export function checkValidity(validUntil: string, now = new Date()): string | null {
   return validUntil < ksaToday(now) ? "Validity cannot be in the past" : null;

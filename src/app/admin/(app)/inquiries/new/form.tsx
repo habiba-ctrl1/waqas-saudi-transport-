@@ -85,7 +85,7 @@ export function NewBookingForm({ vehicles, defaultPayment }: { vehicles: string[
             </div>
             <div className="grid3">
               <label>Date *<input name="pickupDate" type="date" value={f.pickupDate} onChange={set("pickupDate")} required aria-invalid={!!state.fields?.pickupDate} />{err("pickupDate")}</label>
-              <label>Time *<input name="pickupTime" type="time" value={f.pickupTime} onChange={set("pickupTime")} required aria-invalid={!!state.fields?.pickupTime} />{err("pickupTime")}</label>
+              <label>Time (empty = to be confirmed)<input name="pickupTime" type="time" value={f.pickupTime} onChange={set("pickupTime")} aria-invalid={!!state.fields?.pickupTime} />{err("pickupTime")}</label>
               <label>Trip<select name="tripType" value={f.tripType} onChange={set("tripType")}><option value="one_way">One way</option><option value="round_trip">Round trip</option></select></label>
             </div>
             {f.tripType === "round_trip" && (

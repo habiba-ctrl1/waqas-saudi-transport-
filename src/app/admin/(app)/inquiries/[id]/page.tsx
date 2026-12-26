@@ -197,7 +197,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
               <QuotationForm id={i.id} vehicles={vehicles} d={{
                 vehicle: sp.vehicle && sp.vehicle !== otherVehicleValue ? sp.vehicle : i.vehiclePref && i.vehiclePref !== otherVehicleValue ? i.vehiclePref : "",
                 validUntil: addDays(today, settings.defaultValidDays), minDate: today, inclusions: DEFAULT_INCLUSIONS, exclusions: DEFAULT_EXCLUSIONS,
-                amount: prefillAmount, payment: defaultPay, confirmed,
+                amount: prefillAmount, payment: defaultPay,
               }} />
             </details>
           </section>

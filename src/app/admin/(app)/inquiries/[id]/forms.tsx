@@ -46,7 +46,7 @@ export function NoteForm({ id }: { id: string }) {
   );
 }
 
-type QuoteDefaults = { quotationId?: string; notes?: string; confirmed?: boolean; vehicle: string; validUntil: string; minDate: string; inclusions: string; exclusions: string; amount?: string; payment: string };
+type QuoteDefaults = { quotationId?: string; notes?: string; vehicle: string; validUntil: string; minDate: string; inclusions: string; exclusions: string; amount?: string; payment: string };
 
 export function QuotationForm({ id, d, vehicles }: { id: string; d: QuoteDefaults; vehicles: string[] }) {
   const [s, act, pending] = useActionState(saveQuotation, {});
@@ -83,7 +83,7 @@ export function QuotationForm({ id, d, vehicles }: { id: string; d: QuoteDefault
         </div>
       </details>
       <p className="hint">{d.amount ? "Amount pre-filled. " : ""}Enter the price only after checking availability and the supplier cost. It is never shown on the public site.</p>
-      {!d.quotationId && <label className="check"><input type="checkbox" name="confirmed" value="1" defaultChecked={d.confirmed} />The customer already said yes: make it a Booking Confirmation</label>}
+      {!d.quotationId && <label className="check"><input type="checkbox" name="confirmed" value="1" defaultChecked />Booking is confirmed: send a Booking Confirmation (untick only if the customer has not said yes yet)</label>}
       <div className="actions">
         <button className="btn" disabled={pending}><Icon.quote />{pending ? "Saving…" : d.quotationId ? "Save correction" : "Create quotation"}</button>
       </div>
@@ -102,7 +102,7 @@ export function SendQuoteButton({ quotationId, email, sent, confirmed = false }:
       {!email && <input name="email" type="email" required maxLength={200} placeholder="Customer's email" aria-label="Customer's email" style={{ minWidth: 190, flex: 1 }} />}
       <input type="hidden" name="quotationId" value={quotationId} />
       <input type="hidden" name="attempt" value={attempt} />
-      <button className="btn" disabled={pending || !!s.ok}><Icon.mail />{pending ? "Sending…" : sent ? "Send again" : "Send to customer email"}</button>
+      <button className="btn" disabled={pending || !!s.ok}><Icon.mail />{pending ? "Sending…" : `${sent ? "Send again" : "Send to customer email"}${confirmed ? "" : " (quotation, not confirmed)"}`}</button>
       <Msg s={s} />
     </form>
   );
@@ -160,7 +160,7 @@ export function EditBookingForm({ d, vehicles }: { d: EditDefaults; vehicles: st
       </div>
       <div className="grid3">
         <label>Date *<input name="pickupDate" type="date" defaultValue={d.pickupDate} required /><Err f={f} k="pickupDate" /></label>
-        <label>Time *<input name="pickupTime" type="time" defaultValue={d.pickupTime} required /><Err f={f} k="pickupTime" /></label>
+        <label>Time (empty = to be confirmed)<input name="pickupTime" type="time" defaultValue={d.pickupTime} /><Err f={f} k="pickupTime" /></label>
         <label>Trip<select name="tripType" value={trip} onChange={(e) => setTrip(e.target.value)}><option value="one_way">One way</option><option value="round_trip">Round trip</option></select></label>
       </div>
       {trip === "round_trip" && (

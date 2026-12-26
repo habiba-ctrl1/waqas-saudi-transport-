@@ -1,12 +1,12 @@
 import "server-only";
 import { CONTACT } from "@/config/contact";
-import { prettyDate, prettyTime, waLink } from "@/lib/messages";
+import { emailTime, prettyDate, prettyTime, waLink } from "@/lib/messages";
 import { timeLeft, type ReminderKind, type RideLeg } from "@/lib/reminders";
 import { SITE_URL } from "@/lib/site";
 import type { schema } from "../db/client";
 import { copyRecipients } from "./crm-emails";
 import { emailConfig, sendEmail, type SendOutcome } from "./send";
-import { details, esc, layout, linkButton, type Rendered } from "./templates";
+import { BRAND, details, esc, layout, linkButton, statusBadge, type Rendered } from "./templates";
 
 type Inquiry = typeof schema.inquiries.$inferSelect;
 type Customer = typeof schema.customers.$inferSelect;
@@ -52,15 +52,21 @@ export function driverDetailsEmail(i: Inquiry, c: Pick<Customer, "name">, bookin
   const when = `${prettyDate(i.pickupDate)}, ${prettyTime(i.pickupTime)}`;
   const rows: [string, string][] = [["Booking", bookingRef], ["Ride", `${i.pickup} to ${i.dropoff}`], ["Pickup", when], ["Driver", i.driverName || "-"],
     ...(i.driverPhone ? [["Driver's phone", i.driverPhone] as [string, string]] : []), ...(i.vehicleModel ? [["Vehicle", i.vehicleModel] as [string, string]] : []), ...(i.vehiclePlate ? [["Plate", i.vehiclePlate] as [string, string]] : [])];
-  const en = `<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(c.name)}, your driver is assigned</h2>
+  const tel = (i.driverPhone ?? "").replace(/[^\d+]/g, "");
+  const call = (label: string) => (tel.length >= 9 ? linkButton(`tel:${tel}`, label) : "");
+  const en = `${statusBadge("Driver assigned")}<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">Hello ${esc(c.name)}, your driver is assigned</h2>
+<p style="margin:0">Here are the driver and vehicle details for your trip:</p>
 ${details(rows)}
-<p>For any change, message us on WhatsApp <span dir="ltr">+${CONTACT.whatsapp}</span> and quote <b>${esc(bookingRef)}</b>.</p>`;
+${call("Call the driver")}
+<p style="color:${BRAND.muted}">For any change, message us on WhatsApp <span dir="ltr">+${CONTACT.whatsapp}</span> and quote <b>${esc(bookingRef)}</b>.</p>`;
   const ar = i.locale === "ar";
-  const rowsAr: [string, string][] = [["رقم الحجز", bookingRef], ["الرحلة", `${i.pickup} إلى ${i.dropoff}`], ["الموعد", `${i.pickupDate} ${i.pickupTime}`], ["السائق", i.driverName || "-"],
+  const rowsAr: [string, string][] = [["رقم الحجز", bookingRef], ["الرحلة", `${i.pickup} إلى ${i.dropoff}`], ["الموعد", `${i.pickupDate} ${emailTime(i.pickupTime, true)}`], ["السائق", i.driverName || "-"],
     ...(i.driverPhone ? [["جوال السائق", i.driverPhone] as [string, string]] : []), ...(i.vehicleModel ? [["المركبة", i.vehicleModel] as [string, string]] : []), ...(i.vehiclePlate ? [["اللوحة", i.vehiclePlate] as [string, string]] : [])];
-  const arb = `<div dir="rtl" style="text-align:right"><h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(c.name)}، تم تعيين السائق لرحلتك</h2>
+  const arb = `<div dir="rtl" style="text-align:right">${statusBadge("تم تعيين السائق")}<h2 style="margin:0 0 12px;font-size:21px;line-height:1.35;color:#0B1F3A">مرحبًا ${esc(c.name)}، تم تعيين السائق لرحلتك</h2>
+<p style="margin:0">هذه بيانات السائق والمركبة لرحلتك:</p>
 ${details(rowsAr)}
-<p>لأي تعديل راسلنا على واتساب <span dir="ltr">+${CONTACT.whatsapp}</span> مع ذكر الرقم ${esc(bookingRef)}.</p></div>`;
+${call("اتصل بالسائق")}
+<p style="color:${BRAND.muted}">لأي تعديل راسلنا على واتساب <span dir="ltr">+${CONTACT.whatsapp}</span> مع ذكر الرقم ${esc(bookingRef)}.</p></div>`;
   const text = [...(ar ? [`مرحبًا ${c.name}، تم تعيين السائق لرحلتك.`, ...rowsAr.map(([k, v]) => `${k}: ${v}`), "", "----------", ""] : []),
     `Hello ${c.name}, your driver is assigned.`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", `For any change, WhatsApp +${CONTACT.whatsapp} quoting ${bookingRef}.`].join("\n");
   return { subject: `Your driver for ${i.pickup} to ${i.dropoff} – ${bookingRef}`, html: layout({ title: "Your driver", bodyHtml: ar ? `${arb}<hr style="border:0;border-top:1px solid #dde3ec;margin:20px 0">${en}` : en }), text };
